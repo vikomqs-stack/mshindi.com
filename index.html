@@ -20,11 +20,13 @@ button{cursor:pointer}
 .tabbtn{flex:1;padding:12px;border:none;border-radius:20px;font-weight:bold;background:#334155;color:white}
 .tabbtn.active{background:#dc2626}
 .flex{display:flex;gap:8px}.flex button{flex:1}
-#plane{font-size:65px;text-align:center}
+#plane{font-size:28px;text-align:left;position:relative;transition:transform 0.15s}
 #mult{font-size:48px;text-align:center;color:#facc15;font-weight:900}
 .hist{display:flex;gap:6px;flex-wrap:wrap}.hist span{background:#334155;padding:5px 10px;border-radius:15px;font-size:12px}
 label{font-size:13px;color:#cbd5e1}
 .top{display:flex;justify-content:space-between;align-items:center}
+.stake-box{background:#0f172a;padding:10px;border-radius:10px;margin:7px 0;border:1px solid #334155}
+.stake-box.live{border-color:#22c55e}
 </style>
 </head>
 <body>
@@ -34,12 +36,19 @@ label{font-size:13px;color:#cbd5e1}
 <div id="adminBox" class="card hidden" style="border:2px solid #f59e0b">
 <div id="adminLock">
 <h2>🔒 ADMIN PANEL</h2>
-<input id="passcode" type="password" placeholder="Passcode - 979254">
+<p style="font-size:13px;color:#facc15">Passcode ya sasa: <b id="showPasscode">979254</b> - Bonyeza mara 3 logo kuingia hapa</p>
+<input id="passcode" type="password" placeholder="Weka Passcode - 979254">
 <button type="button" class="btn-red" onclick="unlockAdmin()">FUNGUA</button>
 <button type="button" class="btn-dark" onclick="closeAdmin()">FUNGA</button>
 </div>
 <div id="adminContent" class="hidden">
 <h2>⚙️ SETTINGS ZA ADMIN - ACTIVE</h2>
+<h3>🔑 BADILISHA PASSCODE KEY</h3>
+<p style="font-size:12px;color:#94a3b8">Passcode ya sasa ni: <b id="showPasscode2" style="color:#facc15">979254</b></p>
+<label>Passcode Mpya</label><input id="newPasscode" type="password" placeholder="Weka Passcode mpya - mfano 123456">
+<label>Rudia Passcode Mpya</label><input id="newPasscode2" type="password" placeholder="Rudia Passcode mpya">
+<button type="button" class="btn-dark" onclick="changePasscode()">BADILISHA PASSCODE</button>
+<p id="passMsg" style="color:#22c55e;font-weight:bold"></p>
 <h3>🔮 3 NEXT ROUND PREDICTOR - ACTIVE</h3>
 <label>Raundi 1</label><input id="pred1" value="1.50">
 <label>Raundi 2</label><input id="pred2" value="2.30">
@@ -79,7 +88,7 @@ label{font-size:13px;color:#cbd5e1}
 <input id="regName" placeholder="Jina lako kamili">
 <input id="regPhone" placeholder="Namba ya simu - mfano 0781561051">
 <input id="regPass" type="password" placeholder="Weka Password mpya" onkeyup="checkPass()">
-<input id="regPass2" type="password" placeholder="Rudia Password - sawa na ya juu" onkeyup="checkPass()">
+<input id="regPass2" type="password" placeholder="Rudia Password" onkeyup="checkPass()">
 <p id="regMsg" style="font-weight:bold;font-size:14px"></p>
 <button type="button" class="btn-red" onclick="doRegister()">JISAJILI SASA</button>
 <p style="font-size:13px;text-align:center">Tayari una akaunti? <a href="#" onclick="showAuth('login');return false;" style="color:#facc15">INGIA HAPA</a></p>
@@ -104,23 +113,35 @@ label{font-size:13px;color:#cbd5e1}
 </div>
 <p style="font-size:12px">Min Deposit: <b id="minDepTxt">TZS 1,000</b> | Min Withdraw: <b id="minWithTxt">TZS 2,000</b></p>
 </div>
+
 <div class="card" id="aviatorCard">
 <h2>✈️ AVIATOR - LIVE ACTIVE</h2>
 <div style="text-align:center"><span style="color:#22c55e">● LIVE</span> <span id="roundInfo">Raundi 1</span></div>
+<div style="background:#0f172a;border-radius:12px;height:120px;position:relative;overflow:hidden;padding:10px">
+<div style="position:absolute;bottom:5px;left:10px;color:#334155;font-size:10px">MSHINDI AVIATOR • LIVE</div>
 <div id="plane">✈️</div>
+<div style="position:absolute;right:10px;top:10px;color:#facc15;font-weight:bold" id="planeAlt">Urefu: 0m</div>
+</div>
 <div id="mult">1.00x</div>
 <p style="text-align:center" id="aviStatus">Ndege inaruka...</p>
 <p style="text-align:center;font-size:12px">🔮 Predictor ACTIVE: <b id="predictTxt" style="background:#f59e0b;color:black;padding:4px 10px;border-radius:15px">1.50x • 2.30x • 5.00x</b></p>
 <p style="text-align:center;font-size:12px">Raundi hii itaanguka kwa: <b id="nextCrash" style="color:#facc15">1.50x</b></p>
-<div class="flex">
-<input id="bet1" type="number" placeholder="Bet 1 - TZS">
-<input id="bet2" type="number" placeholder="Bet 2 - TZS">
+
+<!-- STAKERS 2 - WANAONYESHA BET, NDEGE IKIRUKA VALUES ZINABADILIKA -->
+<h3>👥 Wadau 2 - Stakers</h3>
+<div class="stake-box" id="stake1Box">
+<div class="top"><b>🎯 Dau 1 - Wewe</b><span id="stake1Status" style="font-size:12px;color:#94a3b8">Subiri Bet</span></div>
+<input id="bet1" type="number" placeholder="Weka Dau 1 - TZS">
+<p>Ushindi unaowezekana: <b id="stake1Win" style="color:#22c55e">TZS 0</b></p>
+<button type="button" class="btn-red" id="btnStake1" onclick="placeBet(1)">▶️ WEKA DAU 1</button>
 </div>
-<input id="autoCash" type="number" placeholder="Auto Cashout - mfano 2.00">
-<div class="flex">
-<button type="button" class="btn-red" onclick="placeBet()">▶️ WEKA BET</button>
-<button type="button" class="btn-gold" onclick="cashout()">💸 CASHOUT</button>
+<div class="stake-box" id="stake2Box">
+<div class="top"><b>🎯 Dau 2 - Wewe</b><span id="stake2Status" style="font-size:12px;color:#94a3b8">Subiri Bet</span></div>
+<input id="bet2" type="number" placeholder="Weka Dau 2 - TZS">
+<p>Ushindi unaowezekana: <b id="stake2Win" style="color:#22c55e">TZS 0</b></p>
+<button type="button" class="btn-gold" id="btnStake2" onclick="placeBet(2)">▶️ WEKA DAU 2</button>
 </div>
+<input id="autoCash" type="number" placeholder="Auto Cashout - mfano 2.00 (hiari)">
 <p style="font-size:12px">History:</p><div class="hist" id="history"></div>
 </div>
 <div class="card">
@@ -136,17 +157,19 @@ let PAY_LINK="https://store.pesapal.com/mshindipesadeposit";
 let salio=0, bonus=0, minDep=1000, minWith=2000, regBonus=500;
 let preds=["1.50","2.30","5.00"];
 let predIndex=0;
-let mult=1.00, playing=false, timer=null, betTotal=0, hasBet=false;
-let roundNum=1;
-const ADMIN_PASS="979254";
+let mult=1.00, playing=false, timer=null, roundNum=1;
+let ADMIN_PASS=localStorage.getItem("mshindi_admin_pass")||"979254";
+let bet1Amt=0, bet2Amt=0, hasBet1=false, hasBet2=false;
 let tapCount=0, lastTap=0;
 document.getElementById("logoTap").addEventListener("click", function(){
   let now=Date.now();
   if(now-lastTap>800) tapCount=0;
   tapCount++; lastTap=now;
-  if(tapCount>=3){ tapCount=0; document.getElementById("adminBox").classList.remove("hidden"); document.getElementById("adminBox").scrollIntoView({behavior:"smooth"}); }
+  if(tapCount>=3){ tapCount=0; document.getElementById("adminBox").classList.remove("hidden"); document.getElementById("showPasscode").innerText=ADMIN_PASS; document.getElementById("showPasscode2").innerText=ADMIN_PASS; document.getElementById("adminBox").scrollIntoView({behavior:"smooth"}); }
 });
 window.onload=function(){
+  document.getElementById("showPasscode").innerText=ADMIN_PASS;
+  document.getElementById("showPasscode2").innerText=ADMIN_PASS;
   try{
     let saved=localStorage.getItem("mshindi_user");
     if(saved){
@@ -176,7 +199,6 @@ function showAuth(which){
     document.getElementById("tabRegBtn").classList.remove("active");
   }
 }
-// ANGALIA PASSWORD WAKATI UNAANDIKA - LIVE
 function checkPass(){
   let p1=document.getElementById("regPass").value;
   let p2=document.getElementById("regPass2").value;
@@ -191,18 +213,13 @@ function doRegister(){
   let pass=document.getElementById("regPass").value;
   let pass2=document.getElementById("regPass2").value;
   let msg=document.getElementById("regMsg");
-  if(!name){ msg.style.color="#ef4444"; msg.innerText="⚠️ Weka jina lako kwanza"; alert("Weka jina lako kwanza"); return; }
-  if(!phone){ msg.style.color="#ef4444"; msg.innerText="⚠️ Weka namba ya simu"; alert("Weka namba ya simu"); return; }
-  if(!pass){ msg.style.color="#ef4444"; msg.innerText="⚠️ Weka Password"; alert("Weka Password"); return; }
-  if(pass!==pass2){
-    msg.style.color="#ef4444"; msg.innerText="❌ PASSWORD HAZIFANANI! Andika password sawa mara 2";
-    alert("❌ PASSWORD HAZIFANANI! \n\nPassword ya kwanza: "+pass+"\nPassword ya pili: "+pass2+"\n\nAndika password sawa mara 2!");
-    return;
-  }
-  msg.style.color="#22c55e"; msg.innerText="⏳ Inasajili...";
+  if(!name){ msg.innerText="⚠️ Weka jina"; alert("Weka jina"); return; }
+  if(!phone){ msg.innerText="⚠️ Weka namba"; alert("Weka namba"); return; }
+  if(!pass){ msg.innerText="⚠️ Weka Password"; alert("Weka Password"); return; }
+  if(pass!==pass2){ msg.style.color="#ef4444"; msg.innerText="❌ PASSWORD HAZIFANANI!"; alert("❌ PASSWORD HAZIFANANI! Andika password sawa mara 2!"); return; }
   try{
     let all=JSON.parse(localStorage.getItem("mshindi_all_users")||"{}");
-    if(all[phone]){ msg.style.color="#ef4444"; msg.innerText="⚠️ Namba hii tayari imesajiliwa! Bonyeza INGIA."; alert("Namba hii tayari imesajiliwa! Bonyeza INGIA."); showAuth('login'); return; }
+    if(all[phone]){ msg.innerText="⚠️ Namba hii tayari imesajiliwa! Bonyeza INGIA."; alert("Namba hii tayari imesajiliwa! Bonyeza INGIA."); showAuth('login'); return; }
     all[phone]={name:name,phone:phone,pass:pass};
     localStorage.setItem("mshindi_all_users",JSON.stringify(all));
     localStorage.setItem("mshindi_user",JSON.stringify({name:name,phone:phone}));
@@ -210,7 +227,6 @@ function doRegister(){
     localStorage.setItem("mshindi_bonus",regBonus.toString());
     bonus=regBonus; salio=0;
   }catch(e){}
-  msg.innerText="✅ Umesajiliwa!";
   showMain(name,phone);
   alert("Hongera "+name+"! Umesajiliwa! Bonus TZS "+regBonus+" - Karibu Aviator!");
 }
@@ -218,10 +234,10 @@ function doLogin(){
   let phone=document.getElementById("logPhone").value.trim();
   let pass=document.getElementById("logPass").value;
   let msg=document.getElementById("logMsg");
-  if(!phone||!pass){ msg.innerText="⚠️ Weka namba na password"; alert("Weka namba na password"); return; }
+  if(!phone||!pass){ msg.innerText="⚠️ Weka namba na password"; return; }
   let all=JSON.parse(localStorage.getItem("mshindi_all_users")||"{}");
-  if(!all[phone]){ msg.innerText="⚠️ Akaunti haikupatikana! Jisajili kwanza."; alert("Akaunti haikupatikana! Jisajili kwanza."); return; }
-  if(all[phone].pass!==pass){ msg.innerText="❌ Password sio sahihi!"; alert("❌ Password sio sahihi! Jaribu tena."); return; }
+  if(!all[phone]){ msg.innerText="⚠️ Akaunti haikupatikana! Jisajili kwanza."; return; }
+  if(all[phone].pass!==pass){ msg.innerText="❌ Password sio sahihi!"; alert("❌ Password sio sahihi!"); return; }
   localStorage.setItem("mshindi_user",JSON.stringify({name:all[phone].name,phone:phone}));
   salio=parseInt(localStorage.getItem("mshindi_salio")||0);
   bonus=parseInt(localStorage.getItem("mshindi_bonus")||regBonus);
@@ -255,98 +271,81 @@ function updatePredict(){
   document.getElementById("nextCrash").innerText=preds[predIndex]+"x";
   document.getElementById("roundInfo").innerText="Raundi "+roundNum+" - Itaanguka kwa "+preds[predIndex]+"x";
 }
+// NDEGE NDOGO, MOVEMENT NGUMU - HAITABIRIKI RAHISI
 function startAutoRound(){
   let crashAt=parseFloat(preds[predIndex]);
-  mult=1.00; playing=true; hasBet=false; betTotal=0;
-  document.getElementById("aviStatus").innerText="✈️ Ndege imeruka! Cashout kabla ya "+crashAt+"x!";
-  document.getElementById("plane").style.transform="translateX(0) translateY(0)";
+  mult=1.00; playing=true; hasBet1=false; hasBet2=false; bet1Amt=0; bet2Amt=0;
+  document.getElementById("aviStatus").innerText="✈️ Ndege imeruka! Toa kabla ya "+crashAt+"x!";
+  document.getElementById("plane").style.transform="translate(0,0) rotate(0deg) scale(1)";
+  document.getElementById("stake1Status").innerText="Subiri Bet";
+  document.getElementById("stake2Status").innerText="Subiri Bet";
+  document.getElementById("stake1Win").innerText="TZS 0";
+  document.getElementById("stake2Win").innerText="TZS 0";
+  document.getElementById("btnStake1").innerText="▶️ WEKA DAU 1";
+  document.getElementById("btnStake2").innerText="▶️ WEKA DAU 2";
   updatePredict();
   clearInterval(timer);
+  let t=0;
   timer=setInterval(()=>{
-    mult+=0.05+Math.random()*0.08;
+    t+=0.15;
+    // Movement ngumu: inakwenda juu-chini, kushoto-kulia, inazunguka, inakua ndogo-kubwa - si mstari mmoja
+    let speed=0.04+Math.random()*0.09+Math.sin(t)*0.02;
+    mult+=speed;
+    let x=Math.min(mult*6 + Math.sin(t*2)*18 + Math.random()*6, 260);
+    let y=-(Math.min(mult*1.8, 55) + Math.sin(t*3)*12 + Math.cos(t*1.5)*8);
+    let rot=Math.sin(t*2)*18+10;
+    let scale=1 - Math.min(mult*0.02,0.3) + Math.sin(t*4)*0.08;
     document.getElementById("mult").innerText=mult.toFixed(2)+"x";
-    document.getElementById("plane").style.transform="translateX("+Math.min(mult*8,140)+"px) translateY(-"+Math.min(mult*3,40)+"px)";
+    document.getElementById("plane").style.transform="translate("+x+"px, "+y+"px) rotate("+rot+"deg) scale("+scale.toFixed(2)+")";
+    document.getElementById("planeAlt").innerText="Urefu: "+Math.floor(mult*120+Math.sin(t*3)*30)+"m • Kasi: "+(mult*60).toFixed(0)+"km/h";
+    // STAKERS - VALUES ZINABADILIKA NDEGE IKIRUKA - KISWAHILI
+    if(hasBet1){
+      let win1=Math.floor(bet1Amt*mult);
+      document.getElementById("stake1Win").innerText="TZS "+win1.toLocaleString();
+      document.getElementById("btnStake1").innerText="💸 TOA SASA - TZS "+win1.toLocaleString();
+      document.getElementById("stake1Status").innerText="🔥 Inaruka - "+mult.toFixed(2)+"x";
+    }
+    if(hasBet2){
+      let win2=Math.floor(bet2Amt*mult);
+      document.getElementById("stake2Win").innerText="TZS "+win2.toLocaleString();
+      document.getElementById("btnStake2").innerText="💸 TOA SASA - TZS "+win2.toLocaleString();
+      document.getElementById("stake2Status").innerText="🔥 Inaruka - "+mult.toFixed(2)+"x";
+    }
     let auto=parseFloat(document.getElementById("autoCash").value||0);
-    if(auto>0 && mult>=auto && hasBet){ cashout(); return; }
+    if(auto>0 && mult>=auto){
+      if(hasBet1) cashoutStake(1);
+      if(hasBet2) cashoutStake(2);
+      return;
+    }
     if(mult>=crashAt){
       clearInterval(timer); playing=false;
-      document.getElementById("aviStatus").innerText="💥 Imeanguka kwa "+crashAt.toFixed(2)+"x!";
+      document.getElementById("aviStatus").innerText="💥 Ndege imeanguka kwa "+crashAt.toFixed(2)+"x!";
+      if(hasBet1) document.getElementById("stake1Status").innerText="💥 Umepoteza Dau 1";
+      if(hasBet2) document.getElementById("stake2Status").innerText="💥 Umepoteza Dau 2";
       addHist(crashAt.toFixed(2)+"x 💥");
       predIndex++; if(predIndex>=3) predIndex=0; roundNum++;
       setTimeout(startAutoRound,3000);
     }
   },150);
 }
-function placeBet(){
-  let b1=parseFloat(document.getElementById("bet1").value||0);
-  let b2=parseFloat(document.getElementById("bet2").value||0);
-  betTotal=b1+b2;
-  if(betTotal<=0){alert("Weka Bet kwanza");return;}
-  if(betTotal>salio+bonus){alert("Salio haitoshi. Weka Pesa kwanza.");return;}
-  hasBet=true;
-  document.getElementById("aviStatus").innerText="✅ Bet TZS "+betTotal+" imewekwa! Cashout kabla ya "+preds[predIndex]+"x";
+// STAKERS 2 - TOFAUTI
+function placeBet(num){
+  if(!playing){alert("Subiri raundi inayofuata");return;}
+  // Kama tayari amebet, hii ni CASHOUT - TOA
+  if(num==1 && hasBet1){ cashoutStake(1); return; }
+  if(num==2 && hasBet2){ cashoutStake(2); return; }
+  let amt=parseFloat(document.getElementById("bet"+num).value||0);
+  if(amt<=0){alert("Weka Dau "+num+" kwanza - TZS");return;}
+  if(amt>salio+bonus){alert("Salio haitoshi. Weka Pesa kwanza.");return;}
+  if(num==1){ bet1Amt=amt; hasBet1=true; document.getElementById("stake1Box").classList.add("live"); document.getElementById("stake1Status").innerText="✅ Dau 1 limewekwa - TZS "+amt; }
+  else { bet2Amt=amt; hasBet2=true; document.getElementById("stake2Box").classList.add("live"); document.getElementById("stake2Status").innerText="✅ Dau 2 limewekwa - TZS "+amt; }
 }
-function cashout(){
-  if(!hasBet){alert("Weka Bet kwanza");return;}
-  if(!playing){alert("Raundi imeisha, subiri inayofuata");return;}
-  clearInterval(timer); playing=false; hasBet=false;
-  let win=Math.floor(betTotal*mult);
+function cashoutStake(num){
+  if(num==1 && !hasBet1) return;
+  if(num==2 && !hasBet2) return;
+  let amt=num==1?bet1Amt:bet2Amt;
+  let win=Math.floor(amt*mult);
   salio+=win; updateBal();
-  document.getElementById("aviStatus").innerText="🎉 Umecashout "+mult.toFixed(2)+"x! Umepata TZS "+win.toLocaleString();
-  addHist(mult.toFixed(2)+"x ✅");
-  setTimeout(startAutoRound,2000);
-}
-function addHist(t){ let s=document.createElement("span"); s.innerText=t; document.getElementById("history").prepend(s); }
-function sendChat(){
-  let m=document.getElementById("chatMsg").value; if(!m) return;
-  document.getElementById("chatBox").innerHTML+="Wewe: "+m+"<br>";
-  document.getElementById("chatMsg").value="";
-}
-function wekaPesa(){
-  let kiasi=prompt("Weka kiasi - Min TZS "+minDep);
-  if(!kiasi||kiasi=="") return;
-  if(parseFloat(kiasi)<minDep){alert("Minimum Deposit ni TZS "+minDep);return;}
-  let namba=prompt("Weka namba yako ya M-Pesa / Tigo / Airtel");
-  if(!namba||namba=="") return;
-  window.location.href=PAY_LINK;
-}
-function toaPesa(){
-  let kiasi=prompt("Weka kiasi cha kutoa - Min TZS "+minWith);
-  if(!kiasi) return;
-  if(parseFloat(kiasi)<minWith){alert("Minimum Withdrawal ni TZS "+minWith);return;}
-  if(parseFloat(kiasi)>salio){alert("Salio haitoshi");return;}
-  alert("✅ Ombi la kutoa TZS "+kiasi+" limetumwa kwa Admin.");
-  document.getElementById("adminList").innerHTML+="Ombi: TOA TZS "+kiasi+"<br>";
-}
-function closeAdmin(){ document.getElementById("adminBox").classList.add("hidden"); }
-function unlockAdmin(){
-  if(document.getElementById("passcode").value=="979254"){
-    document.getElementById("adminLock").classList.add("hidden");
-    document.getElementById("adminContent").classList.remove("hidden");
-  } else alert("Passcode sio sahihi!");
-}
-function savePredict(){
-  preds=[document.getElementById("pred1").value,document.getElementById("pred2").value,document.getElementById("pred3").value];
-  localStorage.setItem("mshindi_preds",JSON.stringify(preds));
-  predIndex=0; updatePredict();
-  document.getElementById("predMsg").innerText="✅ ACTIVE! Raundi itaanguka kwa "+preds[0]+"x, halafu "+preds[1]+"x, halafu "+preds[2]+"x";
-}
-function saveSettings(){
-  minDep=parseFloat(document.getElementById("setMinDep").value||1000);
-  minWith=parseFloat(document.getElementById("setMinWith").value||2000);
-  regBonus=parseFloat(document.getElementById("setBonus").value||500);
-  updateBal(); alert("Settings zimehifadhiwa!");
-}
-function setGwLink(){
-  let gw=document.getElementById("gwSelect").value;
-  if(gw=="Pesapal") document.getElementById("gwLink").value="https://store.pesapal.com/mshindipesadeposit";
-  else if(gw=="Custom") document.getElementById("gwLink").value="";
-}
-function saveGateway(){
-  PAY_LINK=document.getElementById("gwLink").value;
-  localStorage.setItem("mshindi_paylink",PAY_LINK);
-  document.getElementById("gwMsg").innerText="✅ Gateway Imehifadhiwa: "+PAY_LINK;
-}
-</script>
-</body>
-</html>
+  if(num==1){ hasBet1=false; document.getElementById("stake1Status").innerText="🎉 Umetoa Dau 1 - TZS "+win.toLocaleString(); document.getElementById("btnStake1").innerText="▶️ WEKA DAU 1"; document.getElementById("stake1Box").classList.remove("live"); }
+  else { hasBet2=false; document.getElementById("stake2Status").innerText="🎉 Umetoa Dau 2 - TZS "+win.toLocaleString(); document.getElementById("btnStake2").innerText="▶️ WEKA DAU 2"; document.getElementById("stake2Box").classList.remove("live"); }
+  document.getElementById("aviStatus").innerText="🎉 Umetoa Dau "+num+" kwa
