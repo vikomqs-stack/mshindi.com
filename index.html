@@ -291,12 +291,11 @@
       <h4 style="margin:0 0 6px;">Amana za Wateja (Zilizounganishwa na Malipo)</h4>
       <div id="adminDepositsList" class="tx-list"></div>
     </div>
-        </div>
-          <script>
-    // ===== MSHINDI.COM - STATE =====
+  </div>
+    <script>
     let state = {
       balance: 0,
-      currency: "TZS",
+      currency: "KES",
       history: [1.06, 1.06, 1.00, 3.65, 2.53, 1.03],
       phase: "countdown",
       countdown: 4.0,
@@ -353,7 +352,7 @@
       if(box && state.gatewayUrl){ box.style.display="block"; box.innerText = "Gateway: " + state.gatewayUrl; }
     }
     function savePaymentSettings(){
-      state.currency = document.getElementById("cfgCurrency").value || "TZS";
+      state.currency = document.getElementById("cfgCurrency").value || "KES";
       state.gatewayUrl = document.getElementById("cfgGatewayUrl").value;
       state.gatewayKey = document.getElementById("cfgGatewayKey").value;
       renderBalance(); refreshGatewayInfo(); alert("✅ Mipangilio ya Malipo imehifadhiwa!");
@@ -363,7 +362,7 @@
       let amt = parseFloat(document.getElementById("bonusAmountInput").value||0);
       if(!ph || !amt) return alert("Weka namba na kiasi");
       if(state.currentUser && state.currentUser.phone === ph.replace(/[\s\+]/g,"")){ state.balance += amt; renderBalance(); }
-      alert("✅ Bonasi TZS "+amt+" imetumwa kwa "+ph);
+      alert("✅ Bonasi KES "+amt+" imetumwa kwa "+ph);
     }
 
     function handleAuth(mode){
@@ -381,7 +380,7 @@
         state.balance = 500;
         localStorage.setItem("mshindi_current", phone);
         closeModal("registerModal"); updateAuthUI(); renderBalance();
-        alert("Hongera! Bonus TZS 500! Karibu MSHINDI.COM");
+        alert("Hongera! Bonus KES 500! Karibu MSHINDI.COM");
       } else {
         if(!users[phone]) return alert("Akaunti haikupatikana: "+phone+". Jisajili kwanza.");
         if(users[phone].pass !== pass) return alert("Password sio sahihi! Jaribu tena au jisajili upya.");
@@ -403,6 +402,7 @@
       updateAuthUI(); alert("Umetoka. Ingia tena kuendelea.");
     }
 
+    // ===== IMEWEKWA JUU - PESA HAIJIINGIZI YENYEWE TENA =====
     function processTransaction(type){
       let net = document.getElementById(type==="deposit" ? "depositNetwork" : "withdrawNetwork").value;
       let phone = document.getElementById(type==="deposit" ? "depositPhone" : "withdrawPhone").value;
@@ -410,22 +410,21 @@
       if(!phone || phone.length < 10) return alert("Weka namba sahihi");
       if(!amt || amt < 1) return alert("Weka kiasi sahihi");
       if(type==="deposit"){
-        alert("Tuma TZS "+amt+" kwa "+net+" - Namba ya MSHINDI.COM, kisha bonyeza NIMETUMA.\n\nKwa sasa Pesapal haijaunganishwa - hii ndiyo njia ya ukweli.");
-        if(confirm("Umemetuma TZS "+amt+" kwa "+net+"? Bonyeza OK kuweka Salio.")){
-          state.balance += amt;
-          state.deposits.push({network: net, phone: phone, amount: amt});
-          renderBalance(); renderDepositsList(); closeModal("depositModal");
+        if(state.gatewayUrl){
+          window.open(state.gatewayUrl, "_blank");
         }
+        alert("✅ Umetumwa kwenye ukurasa wa malipo.\n\n1. Lipa KES "+amt+" kupitia "+net+"\n2. Baada ya kulipa, tuma Screenshot ya SMS ya M-Pesa kwa Admin\n3. Admin atakwongezea Salio baada ya kuona umelipa kweli.");
+        closeModal("depositModal");
+        return;
       } else {
         if(amt > state.balance) return alert("Salio haitoshi!");
         state.balance -= amt;
         state.withdrawals.push({network: net, phone: phone, amount: amt});
         renderBalance(); renderWithdrawalsList(); closeModal("withdrawModal");
-        alert("✅ Ombi la kutoa TZS "+amt+" kupitia "+net+" limetumwa. Utapokea hivi karibuni.");
+        alert("✅ Ombi la kutoa KES "+amt+" kupitia "+net+" limetumwa. Utapokea hivi karibuni.");
       }
     }
 
-    // ===== MSHINDI.COM - TRIPLE CLICK ADMIN =====
     let tapCount = 0, lastTap = 0;
     document.getElementById("mshindiTrigger").addEventListener("click", function(){
       let n = Date.now(); if(n - lastTap > 800) tapCount = 0; tapCount++; lastTap = n;
@@ -436,7 +435,7 @@
         closeModal("passcodeModal"); openModal("adminModal"); renderNextThreeMultipliers(); renderDepositsList();
       } else alert("Passcode sio sahihi!");
     }
-            function renderBalance() {
+      function renderBalance() {
       document.getElementById("balanceDisplay").textContent = state.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       document.getElementById("currencyDisplay").textContent = state.currency;
     }
