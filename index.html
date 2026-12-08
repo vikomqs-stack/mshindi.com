@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#0b0f1a;color:white}
-.header{background:linear-gradient(90deg,#dc2626,#f59e0b);padding:14px;text-align:center;font-weight:900;font-size:24px}
+.header{background:linear-gradient(90deg,#dc2626,#f59e0b);padding:14px;text-align:center;font-weight:900;font-size:24px;user-select:none}
 .sub{text-align:center;font-size:12px;color:#facc15;padding:4px}
 .card{background:#1e293b;margin:12px;padding:15px;border-radius:14px}
 input,select{width:100%;padding:12px;margin:7px 0;border-radius:9px;border:none;background:#0f172a;color:white}
@@ -28,7 +28,8 @@ label{font-size:13px;color:#cbd5e1}
 </style>
 </head>
 <body>
-<div class="header">🏆 MSHINDI AVIATOR</div>
+<!-- BON YEZA MARA 3 HAPA KUFUNGUA ADMIN - TAP TAP TAP -->
+<div class="header" id="logoTap">🏆 MSHINDI AVIATOR</div>
 <div class="sub">🇹🇿 Tanzania • Kiswahili • M-Pesa • Tigo Pesa • Airtel Money</div>
 
 <div id="authBox" class="card">
@@ -36,10 +37,8 @@ label{font-size:13px;color:#cbd5e1}
 <button id="tabRegBtn" class="tabbtn active" onclick="showAuth('register')">JISAJILI</button>
 <button id="tabLoginBtn" class="tabbtn" onclick="showAuth('login')">INGIA</button>
 </div>
-
 <div id="registerBox">
 <h2>📝 JISAJILI - Akaunti Mpya</h2>
-<p style="font-size:13px;color:#94a3b8">Huna akaunti? Jaza hapa kujisajili mara moja tu.</p>
 <input id="regName" placeholder="Jina lako kamili">
 <input id="regPhone" placeholder="Namba ya simu - mfano 0781561051">
 <input id="regPass" type="password" placeholder="Weka Password mpya">
@@ -47,10 +46,8 @@ label{font-size:13px;color:#cbd5e1}
 <button class="btn-red" onclick="doRegister()">JISAJILI SASA</button>
 <p style="font-size:13px;text-align:center">Tayari una akaunti? <a href="#" onclick="showAuth('login');return false;" style="color:#facc15">INGIA HAPA</a></p>
 </div>
-
 <div id="loginBox" class="hidden">
 <h2>🔑 INGIA - Akaunti Yako</h2>
-<p style="font-size:13px;color:#94a3b8">Umeshajisajili? Ingia hapa na namba na password yako.</p>
 <input id="logPhone" placeholder="Namba ya simu - mfano 0781561051">
 <input id="logPass" type="password" placeholder="Password yako">
 <button class="btn-green" onclick="doLogin()">INGIA</button>
@@ -69,7 +66,7 @@ label{font-size:13px;color:#cbd5e1}
 <p style="font-size:12px">Min Deposit: <b id="minDepTxt">TZS 1,000</b> | Min Withdraw: <b id="minWithTxt">TZS 2,000</b></p>
 </div>
 
-<div class="card">
+<div class="card" id="aviatorCard">
 <h2>✈️ AVIATOR</h2>
 <div id="plane">✈️</div>
 <div id="mult">1.00x</div>
@@ -96,16 +93,14 @@ label{font-size:13px;color:#cbd5e1}
 </div>
 </div>
 
-<div class="card" style="text-align:center">
-<button class="btn-dark" onclick="openAdmin()">⚙️ ADMIN PANEL - Passcode</button>
-</div>
-
+<!-- ADMIN - IMEFICHWA - TAP MARA 3 KWENYE LOGO NDIO IFUNGUE -->
 <div id="adminBox" class="card hidden">
 <div id="adminLock">
-<h2>🔒 ADMIN PANEL</h2>
+<h2>🔒 ADMIN PANEL - SIRI</h2>
 <p>Weka Passcode ya Admin</p>
 <input id="passcode" type="password" placeholder="Passcode">
 <button class="btn-red" onclick="unlockAdmin()">FUNGUA</button>
+<button class="btn-dark" onclick="closeAdmin()">FUNGA</button>
 </div>
 <div id="adminContent" class="hidden">
 <h2>⚙️ SETTINGS ZA ADMIN</h2>
@@ -146,11 +141,25 @@ let salio=0, bonus=0, minDep=1000, minWith=2000, regBonus=500;
 let preds=["1.50","2.30","5.00"];
 let mult=1.00, playing=false, timer=null, betTotal=0;
 const ADMIN_PASS="979254";
+
+// TAP MARA 3 KWENYE LOGO - KUFUNGUA ADMIN
+let tapCount=0, lastTap=0;
+document.getElementById("logoTap").addEventListener("click", function(){
+  let now=Date.now();
+  if(now-lastTap>800) tapCount=0;
+  tapCount++; lastTap=now;
+  if(tapCount==3){
+    tapCount=0;
+    document.getElementById("adminBox").classList.remove("hidden");
+    document.getElementById("adminBox").scrollIntoView({behavior:"smooth"});
+  }
+});
+
 window.onload=function(){
   let saved=localStorage.getItem("mshindi_user");
   if(saved){
     let u=JSON.parse(saved);
-    showMain(u.name,u.phone);
+    showMain(u.name,u.phone,true);
     salio=parseInt(localStorage.getItem("mshindi_salio")||0);
     bonus=parseInt(localStorage.getItem("mshindi_bonus")||regBonus);
     updateBal();
@@ -179,17 +188,18 @@ function doRegister(){
   let pass=document.getElementById("regPass").value;
   let pass2=document.getElementById("regPass2").value;
   if(!name||!phone||!pass){alert("Jaza jina, namba na password");return;}
-  if(pass!=pass2){alert("Password hazifanani! Rudia password sawa");return;}
+  if(pass!=pass2){alert("Password hazifanani!");return;}
   let all=JSON.parse(localStorage.getItem("mshindi_all_users")||"{}");
-  if(all[phone]){alert("Namba hii tayari imesajiliwa! Ingia badala yake."); showAuth('login'); return;}
+  if(all[phone]){alert("Namba hii tayari imesajiliwa! Ingia."); showAuth('login'); return;}
   all[phone]={name:name,phone:phone,pass:pass};
   localStorage.setItem("mshindi_all_users",JSON.stringify(all));
   localStorage.setItem("mshindi_user",JSON.stringify({name:name,phone:phone}));
   localStorage.setItem("mshindi_salio","0");
   localStorage.setItem("mshindi_bonus",regBonus.toString());
   bonus=regBonus; salio=0;
-  showMain(name,phone);
-  alert("Hongera "+name+"! Umesajiliwa! Bonus TZS "+regBonus+" umepewa.");
+  // NENDA AVIATOR MOJA KWA MOJA BAADA YA KUSAJILI
+  showMain(name,phone,false);
+  alert("Hongera "+name+"! Umesajiliwa! Bonus TZS "+regBonus+" - Karibu Aviator!");
 }
 function doLogin(){
   let phone=document.getElementById("logPhone").value;
@@ -197,19 +207,23 @@ function doLogin(){
   if(!phone||!pass){alert("Weka namba na password");return;}
   let all=JSON.parse(localStorage.getItem("mshindi_all_users")||"{}");
   if(!all[phone]){alert("Akaunti haikupatikana! Jisajili kwanza."); showAuth('register'); return;}
-  if(all[phone].pass!=pass){alert("Password sio sahihi! Jaribu tena.");return;}
+  if(all[phone].pass!=pass){alert("Password sio sahihi!");return;}
   localStorage.setItem("mshindi_user",JSON.stringify({name:all[phone].name,phone:phone}));
   salio=parseInt(localStorage.getItem("mshindi_salio")||0);
   bonus=parseInt(localStorage.getItem("mshindi_bonus")||regBonus);
-  showMain(all[phone].name,phone);
-  alert("Karibu tena "+all[phone].name+"!");
+  showMain(all[phone].name,phone,false);
+  alert("Karibu tena "+all[phone].name+"! - Aviator");
 }
-function showMain(name,phone){
+function showMain(name,phone,fromReload){
   document.getElementById("authBox").classList.add("hidden");
   document.getElementById("mainBox").classList.remove("hidden");
   document.getElementById("showName").innerText=name;
   document.getElementById("showPhone2").innerText=phone;
   updateBal();
+  // NENDA AVIATOR MOJA KWA MOJA - SCROLL KWENYE AVIATOR
+  setTimeout(function(){
+    document.getElementById("aviatorCard").scrollIntoView({behavior:"smooth"});
+  },300);
 }
 function logout(){
   localStorage.removeItem("mshindi_user");
@@ -220,4 +234,95 @@ function logout(){
 }
 function updateBal(){
   document.getElementById("salio").innerText=salio.toLocaleString();
-  document.getElement
+  document.getElementById("bonus").innerText=bonus.toLocaleString();
+  document.getElementById("minDepTxt").innerText="TZS "+minDep.toLocaleString();
+  document.getElementById("minWithTxt").innerText="TZS "+minWith.toLocaleString();
+  localStorage.setItem("mshindi_salio",salio.toString());
+  localStorage.setItem("mshindi_bonus",bonus.toString());
+}
+function updatePredict(){ document.getElementById("predictTxt").innerText=preds[0]+"x • "+preds[1]+"x • "+preds[2]+"x"; }
+function startGame(){
+  let b1=parseFloat(document.getElementById("bet1").value||0);
+  let b2=parseFloat(document.getElementById("bet2").value||0);
+  betTotal=b1+b2;
+  if(betTotal<=0){alert("Weka Bet kwanza");return;}
+  if(betTotal>salio+bonus){alert("Salio haitoshi. Weka Pesa kwanza. Min Deposit TZS "+minDep);return;}
+  mult=1.00; playing=true;
+  document.getElementById("aviStatus").innerText="✈️ Ndege imeruka! Cashout kabla haijaanguka!";
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    mult+=0.04+Math.random()*0.12;
+    document.getElementById("mult").innerText=mult.toFixed(2)+"x";
+    document.getElementById("plane").style.transform="translateX("+Math.min(mult*5,120)+"px) translateY(-"+Math.min(mult*2,30)+"px)";
+    let auto=parseFloat(document.getElementById("autoCash").value||0);
+    if(auto>0 && mult>=auto){ cashout(); return; }
+    if(Math.random()<0.015){
+      clearInterval(timer); playing=false;
+      document.getElementById("aviStatus").innerText="💥 Ndege imeanguka kwa "+mult.toFixed(2)+"x! Umepoteza TZS "+betTotal;
+      addHist(mult.toFixed(2)+"x 💥");
+    }
+  },150);
+}
+function cashout(){
+  if(!playing){alert("Anza mchezo kwanza");return;}
+  clearInterval(timer); playing=false;
+  let win=Math.floor(betTotal*mult);
+  salio+=win; updateBal();
+  document.getElementById("aviStatus").innerText="🎉 Umecashout "+mult.toFixed(2)+"x! Umepata TZS "+win.toLocaleString();
+  addHist(mult.toFixed(2)+"x ✅");
+}
+function addHist(t){ let s=document.createElement("span"); s.innerText=t; document.getElementById("history").prepend(s); }
+function sendChat(){
+  let m=document.getElementById("chatMsg").value; if(!m) return;
+  document.getElementById("chatBox").innerHTML+="Wewe: "+m+"<br>";
+  document.getElementById("chatMsg").value="";
+}
+function wekaPesa(){
+  let kiasi=prompt("Weka kiasi unachotaka kuweka - Min TZS "+minDep+" (mfano: 5000)");
+  if(!kiasi||kiasi=="") return;
+  if(parseFloat(kiasi)<minDep){alert("Minimum Deposit ni TZS "+minDep);return;}
+  let namba=prompt("Weka namba yako ya M-Pesa / Tigo / Airtel (mfano: 0781561051)");
+  if(!namba||namba=="") return;
+  window.location.href=PAY_LINK;
+}
+function toaPesa(){
+  let kiasi=prompt("Weka kiasi cha kutoa - Min TZS "+minWith);
+  if(!kiasi) return;
+  if(parseFloat(kiasi)<minWith){alert("Minimum Withdrawal ni TZS "+minWith);return;}
+  if(parseFloat(kiasi)>salio){alert("Salio haitoshi");return;}
+  alert("✅ Ombi la kutoa TZS "+kiasi+" limetumwa kwa Admin. Subiri idhinisho.");
+  document.getElementById("adminList").innerHTML+="Ombi: TOA TZS "+kiasi+"<br>";
+}
+function closeAdmin(){ document.getElementById("adminBox").classList.add("hidden"); }
+function unlockAdmin(){
+  if(document.getElementById("passcode").value=="979254"){
+    document.getElementById("adminLock").classList.add("hidden");
+    document.getElementById("adminContent").classList.remove("hidden");
+  } else alert("Passcode sio sahihi! Passcode ni 979254");
+}
+function savePredict(){
+  preds=[document.getElementById("pred1").value,document.getElementById("pred2").value,document.getElementById("pred3").value];
+  localStorage.setItem("mshindi_preds",JSON.stringify(preds));
+  updatePredict(); alert("Predictor imehifadhiwa: "+preds.join("x, ")+"x");
+}
+function saveSettings(){
+  minDep=parseFloat(document.getElementById("setMinDep").value||1000);
+  minWith=parseFloat(document.getElementById("setMinWith").value||2000);
+  regBonus=parseFloat(document.getElementById("setBonus").value||500);
+  updateBal(); alert("Settings zimehifadhiwa!");
+}
+function setGwLink(){
+  let gw=document.getElementById("gwSelect").value;
+  if(gw=="Pesapal") document.getElementById("gwLink").value="https://store.pesapal.com/mshindipesadeposit";
+  else if(gw=="Custom") document.getElementById("gwLink").value="";
+}
+function saveGateway(){
+  PAY_LINK=document.getElementById("gwLink").value;
+  localStorage.setItem("mshindi_paylink",PAY_LINK);
+  let gw=document.getElementById("gwSelect").value;
+  let m=document.getElementById("gwMerchant").value;
+  document.getElementById("gwMsg").innerText="✅ Gateway Imehifadhiwa: "+gw+" • Merchant: "+m+" • Link: "+PAY_LINK;
+}
+</script>
+</body>
+  </html>
