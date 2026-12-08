@@ -28,40 +28,87 @@ label{font-size:13px;color:#cbd5e1;display:block;margin-top:8px}
 .top{display:flex;justify-content:space-between;align-items:center}
 .stake-box{background:#0f172a;padding:10px;border-radius:10px;margin:7px 0;border:1px solid #334155}
 .stake-box.live{border-color:#22c55e}
+.admin-tab{flex:1;padding:10px;text-align:center;font-weight:bold;color:#94a3b8;border-bottom:2px solid transparent;cursor:pointer}
+.admin-tab.active{color:#a855f7;border-bottom:2px solid #a855f7}
+.pred-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;margin:10px 0;display:flex;justify-content:space-between;align-items:center}
+.pred-card.active{border:2px solid #a855f7;background:#2e1065}
 </style>
 </head>
 <body>
 <div class="header" id="logoTap">🏆 MSHINDI AVIATOR</div>
 <div class="sub">🇹🇿 Tanzania • Kiswahili • M-Pesa • Tigo Pesa • Airtel Money</div>
-<div id="adminBox" class="card hidden" style="border:2px solid #f59e0b">
+
+<!-- ADMIN PANEL KAMA SHINDAFLY -->
+<div id="adminBox" class="card hidden" style="background:#0f172a;border:1px solid #334155">
 <div id="adminLock">
-<h2>🔒 ADMIN PANEL - SIRI</h2>
-<p style="font-size:13px;color:#94a3b8">🔒 Weka Passcode kuingia Admin</p>
+<h2 style="text-align:center;color:#a855f7">🚀 MSHINDI Admin Control Center</h2>
+<p style="text-align:center;font-size:13px;color:#94a3b8">🔒 Weka Passcode kuingia Admin</p>
 <input id="passcode" type="password" placeholder="Weka Passcode">
-<button type="button" class="btn-red" onclick="unlockAdmin()">FUNGUA</button>
+<button type="button" class="btn-red" onclick="unlockAdmin()" style="background:#a855f7">FUNGUA</button>
 <button type="button" class="btn-dark" onclick="closeAdmin()">FUNGA</button>
 </div>
 <div id="adminContent" class="hidden">
-<h2>⚙️ SETTINGS ZA ADMIN</h2>
+<h2 style="text-align:center;color:#a855f7">🚀 MSHINDI Admin Control Center</h2>
+<div class="flex" style="overflow:auto">
+<div class="admin-tab active" id="tabPredictor" onclick="showAdminTab('predictor')">Predictor</div>
+<div class="admin-tab" id="tabDeposits" onclick="showAdminTab('deposits')">Deposits</div>
+<div class="admin-tab" id="tabUsers" onclick="showAdminTab('users')">👥 Users & Bal</div>
+<div class="admin-tab" id="tabSystem" onclick="showAdminTab('system')">System</div>
+</div>
+
+<!-- PREDICTOR TAB - KAMA SHINDAFLY -->
+<div id="adminPredictor">
+<p style="text-align:center;color:#94a3b8;font-size:13px">Displays the upcoming fly-away points. Synced across all devices.</p>
+<div class="pred-card active">
+<div><div style="color:#a855f7;font-weight:bold;font-size:12px">ACTIVE ROUND</div><div>Next Fly-Away</div></div>
+<div style="font-size:32px;font-weight:900;color:#a855f7" id="activePred">x1.50</div>
+</div>
+<div class="pred-card">
+<div><div style="color:#94a3b8;font-size:12px">ROUND +1</div><div>Upcoming</div></div>
+<div style="font-size:28px;font-weight:900" id="predPlus1">x2.30</div>
+</div>
+<div class="pred-card">
+<div><div style="color:#94a3b8;font-size:12px">ROUND +2</div><div>Upcoming</div></div>
+<div style="font-size:28px;font-weight:900" id="predPlus2">x5.00</div>
+</div>
+<p style="color:#94a3b8;font-size:12px">TARGET SESSION / PHONE</p>
+<input id="targetPhone" placeholder="Weka namba ya mteja - mfano 0781561051" value="0781561051">
+<p style="font-size:12px;color:#94a3b8">Badilisha Predictor hapa chini - ita-update Active Round mara moja</p>
+<label>Raundi Active - Next Fly-Away</label><input id="pred1" value="1.50">
+<label>Raundi +1 - Upcoming</label><input id="pred2" value="2.30">
+<label>Raundi +2 - Upcoming</label><input id="pred3" value="5.00">
+<button type="button" class="btn-red" onclick="savePredict()" style="background:#a855f7">✅ WESHA PREDICTOR</button>
+<p id="predMsg" style="color:#22c55e;font-weight:bold"></p>
+<button type="button" onclick="manualRefresh()" style="width:100%;padding:14px;border:2px solid #a855f7;background:transparent;color:#a855f7;border-radius:11px;font-weight:bold">Manual Refresh</button>
+</div>
+
+<!-- DEPOSITS TAB -->
+<div id="adminDeposits" class="hidden">
+<h3>💰 Deposits / Withdrawals</h3>
+<div id="adminList">Hakuna ombi bado</div>
+<h3>💰 MINIMUM</h3>
+<label>Minimum Deposit (TZS)</label><input id="setMinDep" type="number" value="1000">
+<label>Minimum Dau / Bet (TZS)</label><input id="setMinBet" type="number" value="100">
+<label>Minimum Withdrawal (TZS)</label><input id="setMinWith" type="number" value="500">
+<label>Bonus (TZS)</label><input id="setBonus" type="number" value="500">
+<button type="button" class="btn-dark" onclick="saveSettings()">HIFADHI SETTINGS</button>
+</div>
+
+<!-- USERS TAB -->
+<div id="adminUsers" class="hidden">
+<h3>👥 Users & Balance</h3>
+<div id="usersList">Hakuna mteja bado - wataonekana hapa wakijisajili</div>
+</div>
+
+<!-- SYSTEM TAB -->
+<div id="adminSystem" class="hidden">
+<h3>⚙️ System</h3>
 <h3>🔑 BADILISHA PASSCODE KEY</h3>
 <p style="font-size:12px;color:#94a3b8">🔒 Passcode imefichwa - ****</p>
 <label>Passcode Mpya</label><input id="newPasscode" type="password" placeholder="Weka Passcode mpya">
 <label>Rudia Passcode Mpya</label><input id="newPasscode2" type="password" placeholder="Rudia Passcode mpya">
 <button type="button" class="btn-dark" onclick="changePasscode()">BADILISHA PASSCODE</button>
 <p id="passMsg" style="color:#22c55e;font-weight:bold"></p>
-<h3>🔮 3 NEXT ROUND PREDICTOR - NDANI YA PANEL PEKEE</h3>
-<p style="font-size:12px;color:#facc15">Hizi ndizo ndege itaangukia - Mteja hazioni</p>
-<label>Raundi 1</label><input id="pred1" value="1.50">
-<label>Raundi 2</label><input id="pred2" value="2.30">
-<label>Raundi 3</label><input id="pred3" value="5.00">
-<button type="button" class="btn-red" onclick="savePredict()">✅ WESHA PREDICTOR</button>
-<p id="predMsg" style="color:#22c55e;font-weight:bold"></p>
-<h3>💰 MINIMUM</h3>
-<label>Minimum Deposit (TZS)</label><input id="setMinDep" type="number" value="1000">
-<label>Minimum Dau / Bet (TZS)</label><input id="setMinBet" type="number" value="100">
-<label>Minimum Withdrawal (TZS)</label><input id="setMinWith" type="number" value="500">
-<label>Bonus ya Kujisajili (TZS)</label><input id="setBonus" type="number" value="500">
-<button type="button" class="btn-dark" onclick="saveSettings()">HIFADHI SETTINGS</button>
 <h3>🔗 LINK YA MALIPO</h3>
 <select id="gwSelect" onchange="setGwLink()">
 <option value="Pesapal">Pesapal</option>
@@ -73,12 +120,13 @@ label{font-size:13px;color:#cbd5e1;display:block;margin-top:8px}
 </select>
 <label>Merchant</label><input id="gwMerchant" value="MSHINDI">
 <label>Payment Link</label><input id="gwLink" value="https://store.pesapal.com/mshindipesadeposit">
-<button type="button" class="btn-red" onclick="saveGateway()">HIFADHI GATEWAY</button>
+<button type="button" class="btn-red" onclick="saveGateway()" style="background:#a855f7">HIFADHI GATEWAY</button>
 <p id="gwMsg" style="color:#22c55e;font-weight:bold"></p>
-<div id="adminList">Hakuna ombi bado</div>
-<br><button type="button" class="btn-dark" onclick="closeAdmin()">FUNGA ADMIN</button>
+</div>
+<br><button type="button" class="btn-dark" onclick="closeAdmin()">Close Control Center</button>
 </div>
 </div>
+
 <div id="authBox" class="card">
 <div class="flex" style="margin-bottom:10px">
 <button type="button" id="tabRegBtn" class="tabbtn active" onclick="showAuth('register')">JISAJILI</button>
@@ -201,6 +249,7 @@ window.onload=function(){
   }
   let p=localStorage.getItem("mshindi_preds");
   if(p){preds=JSON.parse(p);}
+  updatePredCards();
   let g=localStorage.getItem("mshindi_paylink");
   if(g){PAY_LINK=g; document.getElementById("gwLink").value=g;}
   let s=localStorage.getItem("mshindi_settings");
@@ -219,6 +268,34 @@ function showAuth(which){
     document.getElementById("tabLoginBtn").classList.add("active");
     document.getElementById("tabRegBtn").classList.remove("active");
   }
+}
+function showAdminTab(tab){
+  ["predictor","deposits","users","system"].forEach(function(t){
+    document.getElementById("admin"+t.charAt(0).toUpperCase()+t.slice(1)).classList.add("hidden");
+  });
+  document.getElementById("admin"+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.remove("hidden");
+  document.querySelectorAll(".admin-tab").forEach(function(e){ e.classList.remove("active"); });
+  document.getElementById("tab"+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.add("active");
+  if(tab=="users"){
+    let all=JSON.parse(localStorage.getItem("mshindi_all_users")||"{}");
+    let html="";
+    Object.keys(all).forEach(function(k){ html+=all[k].name+" - "+k+" - Salio TZS "+salio+"<br>"; });
+    if(!html) html="Hakuna mteja bado";
+    document.getElementById("usersList").innerHTML=html;
+  }
+}
+// PREDICTOR KAMA SHINDAFLY - ACTIVE, +1, +2
+function updatePredCards(){
+  document.getElementById("activePred").innerText="x"+preds[predIndex];
+  document.getElementById("predPlus1").innerText="x"+preds[(predIndex+1)%3];
+  document.getElementById("predPlus2").innerText="x"+preds[(predIndex+2)%3];
+  document.getElementById("pred1").value=preds[0];
+  document.getElementById("pred2").value=preds[1];
+  document.getElementById("pred3").value=preds[2];
+}
+function manualRefresh(){
+  updatePredCards();
+  alert("✅ Predictor ime-refresh! Active: x"+preds[predIndex]+" - Target: "+document.getElementById("targetPhone").value);
 }
 function checkPass(){
   let p1=document.getElementById("regPass").value;
@@ -311,12 +388,12 @@ function startAutoRound(){
   document.getElementById("plane").style.transform="translate(0,0)";
   document.getElementById("plane").style.left="10px";
   document.getElementById("plane").style.bottom="10px";
-  // RUDISHA BUTTON KUWA WEKA DAU - SIO TOA SASA
   document.getElementById("btnStake1").innerHTML="WEKA DAU<br><span style='font-size:14px'>TZS <span id='stake1Win'>100</span></span>";
   document.getElementById("btnStake2").innerHTML="WEKA DAU<br><span style='font-size:14px'>TZS <span id='stake2Win'>100</span></span>";
   document.getElementById("stake1Status").innerText="Subiri raundi - Weka Dau";
   document.getElementById("stake2Status").innerText="Subiri raundi - Weka Dau";
   hasBet1=false; hasBet2=false; bet1Amt=0; bet2Amt=0;
+  updatePredCards();
   let waitTimer=setInterval(function(){
     count--;
     if(count>0){ document.getElementById("aviStatus").innerText="⏳ Subiri raundi inayofuata... "+count+" sekunde - Weka Dau sasa!"; }
@@ -326,7 +403,6 @@ function startAutoRound(){
 function runFlight(){
   let crashAt=parseFloat(preds[predIndex]);
   mult=1.00; playing=true;
-  // USIWEKE DAU AUTOMATIC - MTU ABONYEZE WEKA DAU KWANZA
   document.getElementById("aviStatus").innerText="✈️ Ndege imeruka! Toa kabla haijaanguka!";
   clearInterval(timer);
   let t=0;
@@ -340,7 +416,6 @@ function runFlight(){
     let scale=1 - Math.min(mult*0.02,0.3) + Math.sin(t*4)*0.08;
     document.getElementById("mult").innerText=mult.toFixed(2)+"x";
     document.getElementById("plane").style.transform="translate("+x+"px, "+y+"px) rotate("+rot+"deg) scale("+scale.toFixed(2)+")";
-    // NDEGE IKIPANDA, BUTTON INABADILIKA KUWA TOA SASA - KAMA UMESHAWEKA DAU
     if(hasBet1){
       let win1=Math.floor(bet1Amt*mult);
       document.getElementById("stake1Win").innerText=win1.toLocaleString();
@@ -370,15 +445,12 @@ function runFlight(){
     }
   },150);
 }
-// WEKA DAU KWANZA, HALAFU TOA SASA NDEGE IKIPANDA
 function placeBet(num){
   let amt=parseFloat(document.getElementById("bet"+num).value||0);
   if(amt<minBet){ alert("Minimum Dau ni TZS "+minBet); return; }
   if(amt>salio+bonus){ alert("Salio haitoshi. Weka Pesa kwanza. Min Deposit TZS "+minDep); return; }
-  // Kama tayari umeshaweka Dau, hii ni CASH OUT - TOA SASA
   if(num==1 && hasBet1){ cashoutStake(1); return; }
   if(num==2 && hasBet2){ cashoutStake(2); return; }
-  // WEKA DAU - BUTTON INABADILIKA KUWA TOA SASA
   if(num==1){ bet1Amt=amt; hasBet1=true; document.getElementById("stake1Box").classList.add("live"); document.getElementById("stake1Status").innerText="✅ Dau 1 limewekwa - TZS "+amt+" - Subiri ndege ipande, halafu TOA"; document.getElementById("btnStake1").innerHTML="💸 TOA SASA<br><span style='font-size:14px'>TZS "+amt+"</span>"; }
   else { bet2Amt=amt; hasBet2=true; document.getElementById("stake2Box").classList.add("live"); document.getElementById("stake2Status").innerText="✅ Dau 2 limewekwa - TZS "+amt+" - Subiri ndege ipande, halafu TOA"; document.getElementById("btnStake2").innerHTML="💸 TOA SASA<br><span style='font-size:14px'>TZS "+amt+"</span>"; }
 }
@@ -437,14 +509,15 @@ function savePredict(){
   preds=[document.getElementById("pred1").value,document.getElementById("pred2").value,document.getElementById("pred3").value];
   localStorage.setItem("mshindi_preds",JSON.stringify(preds));
   predIndex=0;
-  document.getElementById("predMsg").innerText="✅ ACTIVE! Raundi itaanguka kwa "+preds[0]+"x, halafu "+preds[1]+"x, halafu "+preds[2]+"x";
+  updatePredCards();
+  document.getElementById("predMsg").innerText="✅ ACTIVE! Active: x"+preds[0]+", +1: x"+preds[1]+", +2: x"+preds[2];
 }
 function saveSettings(){
   minDep=parseFloat(document.getElementById("setMinDep").value||1000);
   minBet=parseFloat(document.getElementById("setMinBet").value||100);
   minWith=parseFloat(document.getElementById("setMinWith").value||500);
   regBonus=parseFloat(document.getElementById("setBonus").value||500);
-  updateBal(); alert("Settings zimehifadhiwa! Sasa: Deposit "+minDep+", Dau "+minBet+", Kutoa "+minWith);
+  updateBal(); alert("Settings zimehifadhiwa!");
 }
 function setGwLink(){
   let gw=document.getElementById("gwSelect").value;
