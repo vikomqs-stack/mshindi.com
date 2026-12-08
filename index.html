@@ -134,7 +134,6 @@
       </span>
     </div>
   </header>
-
   <div class="container">
     <div id="historyBar" class="history-bar"></div>
 
@@ -292,320 +291,152 @@
       <h4 style="margin:0 0 6px;">Amana za Wateja (Zilizounganishwa na Malipo)</h4>
       <div id="adminDepositsList" class="tx-list"></div>
     </div>
-  </div>
-  <script>
-    const SECRET_PASSCODE = "979254";
-
-    function generateCrashMultiplier() {
-      const u = Math.random();
-      const val = Math.max(1.0, 0.97 / (1 - Math.min(u, 0.962)));
-      return Number(Math.min(val, 25).toFixed(2));
-    }
-
-    function ensureUpcomingQueue() {
-      while (state.upcomingThree.length < 3) {
-        state.upcomingThree.push(generateCrashMultiplier());
-      }
-    }
-
-    const state = {
-      userPhone: null,
+        </div>
+          <script>
+    // ===== MSHINDI.COM - STATE =====
+    let state = {
       balance: 0,
       currency: "TZS",
-      gatewayUrl: "",
-      gatewayKey: "",
-      upcomingThree: [generateCrashMultiplier(), generateCrashMultiplier(), generateCrashMultiplier()],
-      history: [1.64, 3.28, 1.19, 2.45, 5.10, 1.38],
+      history: [1.06, 1.06, 1.00, 3.65, 2.53, 1.03],
       phase: "countdown",
       countdown: 4.0,
-      multiplier: 1.0,
-      targetCrash: 1.85,
+      multiplier: 1.00,
+      targetCrash: 1.50,
+      upcomingThree: [1.50, 2.30, 5.00],
+      stakers: [
+        { label: "Dau 1", amount: 100, autoCashout: 2.00, status: "idle", payout: 0 },
+        { label: "Dau 2", amount: 100, autoCashout: 2.00, status: "idle", payout: 0 }
+      ],
       deposits: [],
       withdrawals: [],
-      stakers: [
-        { id: 1, label: "Mweka Dau 1", amount: 100, autoCashout: 2.0, status: "idle", payout: 0 },
-        { id: 2, label: "Mweka Dau 2", amount: 100, autoCashout: 1.5, status: "idle", payout: 0 }
-      ]
+      currentUser: null,
+      gatewayUrl: "",
+      gatewayKey: ""
     };
 
-    ensureUpcomingQueue();
-    state.targetCrash = Number(state.upcomingThree[0].toFixed(2));
+    function openModal(id){ document.getElementById(id).classList.add("open"); }
+    function closeModal(id){ document.getElementById(id).classList.remove("open"); }
 
-    function updatePhonePlaceholder(kind) {
-      const net = document.getElementById(kind === "deposit" ? "depositNetwork" : "withdrawNetwork").value;
-      const input = document.getElementById(kind === "deposit" ? "depositPhone" : "withdrawPhone");
-      const examples = {
-        "Tigo Pesa": "Mfano: 0712345678 (Tigo Pesa)",
-        "M-Pesa (Vodacom)": "Mfano: 0754123456 (M-Pesa)",
-        "Airtel Money": "Mfano: 0784123456 (Airtel Money)",
-        "HaloPesa": "Mfano: 0622123456 (HaloPesa)"
-      };
-      input.placeholder = examples[net] || "Weka namba ya simu";
+    function updatePhonePlaceholder(type){
+      let sel = document.getElementById(type === "deposit" ? "depositNetwork" : "withdrawNetwork");
+      let inp = document.getElementById(type === "deposit" ? "depositPhone" : "withdrawPhone");
+      if(sel && inp) inp.placeholder = "Mfano: 0712345678 (" + sel.value + ")";
     }
 
-    function renderNextThreeMultipliers() {
-      ensureUpcomingQueue();
-      const box = document.getElementById("nextThreeMultipliers");
-      box.innerHTML = state.upcomingThree.slice(0, 3).map((m, idx) =>
-        `<div class="pred-chip-vert">
-          <span>${idx === 0 ? "Mzunguko Unaofuata (Sasa)" : `Mzunguko Ujao +${idx}`}</span>
-          <span>${Number(m).toFixed(2)}x</span>
-        </div>`
+    function ensureUpcomingQueue(){
+      while(state.upcomingThree.length < 3){
+        let v = (Math.random() * 4 + 1.05).toFixed(2);
+        state.upcomingThree.push(parseFloat(v));
+      }
+    }
+
+    function renderNextThreeMultipliers(){
+      let box = document.getElementById("nextThreeMultipliers");
+      if(!box) return;
+      box.innerHTML = state.upcomingThree.slice(0,3).map((x,i) =>
+        `<div class="pred-chip-vert"><span>${i===0 ? "● ACTIVE" : "ROUND +"+i}</span><span>${x.toFixed(2)}x</span></div>`
       ).join("");
     }
 
-    function refreshGatewayInfo() {
-      const box = document.getElementById("depositGatewayInfo");
-      if (!box) return;
-      if (state.gatewayUrl) {
-        box.style.display = "block";
-        box.innerHTML = `Kiungo cha Malipo Kimeunganishwa: <strong>${state.gatewayUrl}</strong>`;
+    function renderDepositsList(){
+      let el = document.getElementById("depositHistoryList");
+      if(el) el.innerHTML = state.deposits.map(d => `<div class="tx-item"><span>${d.network} - ${d.phone}</span><span>${d.amount} ${state.currency}</span></div>`).join("") || "Hakuna deposit bado";
+      let adm = document.getElementById("adminDepositsList");
+      if(adm) adm.innerHTML = state.deposits.map(d => `<div class="tx-item"><span>${d.phone} - ${d.network}</span><span>+${d.amount}</span></div>`).join("") || "Hakuna amana bado";
+    }
+    function renderWithdrawalsList(){
+      let el = document.getElementById("withdrawHistoryList");
+      if(el) el.innerHTML = state.withdrawals.map(d => `<div class="tx-item"><span>${d.network} - ${d.phone}</span><span>-${d.amount} ${state.currency}</span></div>`).join("") || "Hakuna withdrawal bado";
+    }
+    function refreshGatewayInfo(){
+      let box = document.getElementById("depositGatewayInfo");
+      if(box && state.gatewayUrl){ box.style.display="block"; box.innerText = "Gateway: " + state.gatewayUrl; }
+    }
+    function savePaymentSettings(){
+      state.currency = document.getElementById("cfgCurrency").value || "TZS";
+      state.gatewayUrl = document.getElementById("cfgGatewayUrl").value;
+      state.gatewayKey = document.getElementById("cfgGatewayKey").value;
+      renderBalance(); refreshGatewayInfo(); alert("✅ Mipangilio ya Malipo imehifadhiwa!");
+    }
+    function giveCustomerBonus(){
+      let ph = document.getElementById("bonusCustomerInput").value;
+      let amt = parseFloat(document.getElementById("bonusAmountInput").value||0);
+      if(!ph || !amt) return alert("Weka namba na kiasi");
+      if(state.currentUser && state.currentUser.phone === ph.replace(/[\s\+]/g,"")){ state.balance += amt; renderBalance(); }
+      alert("✅ Bonasi TZS "+amt+" imetumwa kwa "+ph);
+    }
+
+    function handleAuth(mode){
+      let phone = document.getElementById(mode==="register" ? "regPhone" : "loginPhone").value.replace(/[\s\-\+]/g,"");
+      if(phone.startsWith("255")) phone = "0"+phone.slice(3);
+      let pass = document.getElementById(mode==="register" ? "regPassword" : "loginPassword").value;
+      if(!phone || phone.length < 10) return alert("Weka namba sahihi - 0712345678");
+      if(!pass) return alert("Weka nenosiri");
+      let users = JSON.parse(localStorage.getItem("mshindi_users")||"{}");
+      if(mode==="register"){
+        if(users[phone]) return alert("Namba hii tayari imesajiliwa! Bonyeza Ingia.");
+        users[phone] = {phone: phone, pass: pass};
+        localStorage.setItem("mshindi_users", JSON.stringify(users));
+        state.currentUser = {phone: phone};
+        state.balance = 500;
+        localStorage.setItem("mshindi_current", phone);
+        closeModal("registerModal"); updateAuthUI(); renderBalance();
+        alert("Hongera! Bonus TZS 500! Karibu MSHINDI.COM");
       } else {
-        box.style.display = "none";
-        box.innerHTML = "";
+        if(!users[phone]) return alert("Akaunti haikupatikana: "+phone+". Jisajili kwanza.");
+        if(users[phone].pass !== pass) return alert("Password sio sahihi! Jaribu tena au jisajili upya.");
+        state.currentUser = {phone: phone};
+        localStorage.setItem("mshindi_current", phone);
+        closeModal("loginModal"); updateAuthUI();
+        alert("Karibu tena MSHINDI.COM!");
       }
     }
-
-    function recordConnectedDeposit({ phone, network, amount, source, creditBalance = true }) {
-      const cleanAmount = parseFloat(amount);
-      if (isNaN(cleanAmount) || cleanAmount <= 0) return false;
-      const cleanPhone = (phone || state.userPhone || "Namba Haijawekwa").toString().trim();
-      const cleanNetwork = (network || "Mtandao wa Simu").toString().trim();
-      const nowTime = new Date().toLocaleTimeString();
-
-      if (creditBalance) {
-        state.balance += cleanAmount;
-      }
-      state.deposits.unshift({
-        phone: cleanPhone,
-        network: cleanNetwork,
-        source: source || (state.gatewayUrl ? `${cleanNetwork} • ${state.gatewayUrl}` : cleanNetwork),
-        amount: cleanAmount,
-        time: nowTime
-      });
-      renderBalance();
-      renderDepositsList();
-      return true;
+    function updateAuthUI(){
+      let logged = !!state.currentUser;
+      document.getElementById("guestAuthButtons").style.display = logged ? "none" : "flex";
+      let bar = document.getElementById("activeUserBar");
+      bar.style.display = logged ? "flex" : "none";
+      if(logged) document.getElementById("activeUserBadge").textContent = state.currentUser.phone;
+    }
+    function logoutUser(){
+      state.currentUser = null; localStorage.removeItem("mshindi_current");
+      updateAuthUI(); alert("Umetoka. Ingia tena kuendelea.");
     }
 
-    window.simbabetRecordPayment = function(payload) {
-      if (!payload) return false;
-      return recordConnectedDeposit({
-        phone: payload.phone || payload.msisdn || payload.customer,
-        network: payload.network || payload.provider || "Malipo ya Simu",
-        amount: payload.amount,
-        source: payload.source || (state.gatewayUrl ? `Malipo (${state.gatewayUrl})` : "Malipo ya Mteja"),
-        creditBalance: payload.creditBalance !== false
-      });
-    };
-
-    window.addEventListener("message", (event) => {
-      const data = event && event.data;
-      if (data && data.type === "SIMBABET_PAYMENT_SUCCESS") {
-        recordConnectedDeposit({
-          phone: data.phone || data.customer,
-          network: data.network || "Malipo ya Simu",
-          amount: data.amount,
-          source: data.source || (state.gatewayUrl ? `Malipo (${state.gatewayUrl})` : "Malipo ya Mteja"),
-          creditBalance: data.creditBalance !== false
-        });
-      }
-    });
-
-    let simbabetTaps = [];
-    document.getElementById("simbabetTrigger").addEventListener("click", () => {
-      const now = Date.now();
-      simbabetTaps = simbabetTaps.filter(t => now - t < 1000);
-      simbabetTaps.push(now);
-      if (simbabetTaps.length >= 3) {
-        simbabetTaps = [];
-        document.getElementById("secretPasscodeInput").value = "";
-        openModal("passcodeModal");
-      }
-    });
-
-    function verifySecretPasscode() {
-      const code = document.getElementById("secretPasscodeInput").value.trim();
-      if (code !== SECRET_PASSCODE) {
-        return alert("Nenosiri si sahihi. Jaribu tena.");
-      }
-      closeModal("passcodeModal");
-      document.getElementById("cfgCurrency").value = state.currency;
-      document.getElementById("cfgGatewayUrl").value = state.gatewayUrl;
-      document.getElementById("cfgGatewayKey").value = state.gatewayKey;
-      document.getElementById("bonusCustomerInput").value = state.userPhone || "";
-      document.getElementById("bonusAmountInput").value = "";
-      document.getElementById("bonusNoteInput").value = "";
-      renderNextThreeMultipliers();
-      renderDepositsList();
-      openModal("adminModal");
-    }
-
-    function openModal(id) {
-      if (id === "depositModal") {
-        refreshGatewayInfo();
-        if (state.userPhone && !document.getElementById("depositPhone").value) {
-          document.getElementById("depositPhone").value = state.userPhone;
+    function processTransaction(type){
+      let net = document.getElementById(type==="deposit" ? "depositNetwork" : "withdrawNetwork").value;
+      let phone = document.getElementById(type==="deposit" ? "depositPhone" : "withdrawPhone").value;
+      let amt = parseFloat(document.getElementById(type==="deposit" ? "depositAmount" : "withdrawAmount").value||0);
+      if(!phone || phone.length < 10) return alert("Weka namba sahihi");
+      if(!amt || amt < 1) return alert("Weka kiasi sahihi");
+      if(type==="deposit"){
+        alert("Tuma TZS "+amt+" kwa "+net+" - Namba ya MSHINDI.COM, kisha bonyeza NIMETUMA.\n\nKwa sasa Pesapal haijaunganishwa - hii ndiyo njia ya ukweli.");
+        if(confirm("Umemetuma TZS "+amt+" kwa "+net+"? Bonyeza OK kuweka Salio.")){
+          state.balance += amt;
+          state.deposits.push({network: net, phone: phone, amount: amt});
+          renderBalance(); renderDepositsList(); closeModal("depositModal");
         }
-      }
-      if (id === "withdrawModal" && state.userPhone && !document.getElementById("withdrawPhone").value) {
-        document.getElementById("withdrawPhone").value = state.userPhone;
-      }
-      document.getElementById(id).classList.add("open");
-    }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-    function updateAuthUI() {
-      const guestBox = document.getElementById("guestAuthButtons");
-      const activeBar = document.getElementById("activeUserBar");
-      const badge = document.getElementById("activeUserBadge");
-      if (state.userPhone) {
-        guestBox.style.display = "none";
-        activeBar.style.display = "inline-flex";
-        badge.textContent = state.userPhone;
       } else {
-        guestBox.style.display = "inline-flex";
-        activeBar.style.display = "none";
-        badge.textContent = "";
+        if(amt > state.balance) return alert("Salio haitoshi!");
+        state.balance -= amt;
+        state.withdrawals.push({network: net, phone: phone, amount: amt});
+        renderBalance(); renderWithdrawalsList(); closeModal("withdrawModal");
+        alert("✅ Ombi la kutoa TZS "+amt+" kupitia "+net+" limetumwa. Utapokea hivi karibuni.");
       }
     }
 
-    function isValidMobileNumber(num) {
-      const digits = num.replace(/\D/g, "");
-      return digits.length >= 9 && digits.length <= 15;
+    // ===== MSHINDI.COM - TRIPLE CLICK ADMIN =====
+    let tapCount = 0, lastTap = 0;
+    document.getElementById("mshindiTrigger").addEventListener("click", function(){
+      let n = Date.now(); if(n - lastTap > 800) tapCount = 0; tapCount++; lastTap = n;
+      if(tapCount >= 3){ tapCount = 0; openModal("passcodeModal"); }
+    });
+    function verifySecretPasscode(){
+      if(document.getElementById("secretPasscodeInput").value === "979254"){
+        closeModal("passcodeModal"); openModal("adminModal"); renderNextThreeMultipliers(); renderDepositsList();
+      } else alert("Passcode sio sahihi!");
     }
-
-    function handleAuth(mode) {
-      const isReg = mode === "register";
-      const phoneEl = document.getElementById(isReg ? "regPhone" : "loginPhone");
-      const pwEl = document.getElementById(isReg ? "regPassword" : "loginPassword");
-      const phoneVal = phoneEl.value.trim();
-      const pwVal = pwEl.value.trim();
-
-      if (!isValidMobileNumber(phoneVal)) {
-        return alert("Tafadhali weka namba sahihi ya simu (mfano: 0712345678).");
-      }
-      if (!pwVal) {
-        return alert("Tafadhali weka nenosiri lako.");
-      }
-      state.userPhone = phoneVal;
-      pwEl.value = "";
-      updateAuthUI();
-      closeModal(isReg ? "registerModal" : "loginModal");
-      alert(isReg ? `Umesajiliwa na kuingia kwa namba ${phoneVal}` : `Umeingia kwa namba ${phoneVal}`);
-    }
-
-    function logoutUser() {
-      state.userPhone = null;
-      updateAuthUI();
-      alert("Umetoka kwenye akaunti.");
-    }
-
-    function renderDepositsList() {
-      const adminBox = document.getElementById("adminDepositsList");
-      const depBox = document.getElementById("depositHistoryList");
-      if (!state.deposits.length) {
-        const msg = "Hakuna amana zilizorekodiwa bado.";
-        if (adminBox) adminBox.innerHTML = msg;
-        if (depBox) depBox.innerHTML = msg;
-        return;
-      }
-      const html = state.deposits.map(d =>
-        `<div class="tx-item">
-          <div>
-            <strong>${d.phone}</strong> • <span>${d.network}</span><br />
-            <span>${d.source} • ${d.time}</span>
-          </div>
-          <strong>+${d.amount.toFixed(2)} ${state.currency}</strong>
-        </div>`
-      ).join("");
-      if (adminBox) adminBox.innerHTML = html;
-      if (depBox) depBox.innerHTML = html;
-    }
-
-    function renderWithdrawalsList() {
-      const box = document.getElementById("withdrawHistoryList");
-      if (!box) return;
-      if (!state.withdrawals.length) {
-        box.innerHTML = "Hakuna kutoa pesa kulikorekodiwa bado.";
-        return;
-      }
-      box.innerHTML = state.withdrawals.map(w =>
-        `<div class="tx-item">
-          <div>
-            <strong>${w.phone}</strong> • <span>${w.network}</span><br />
-            <span>${w.time}</span>
-          </div>
-          <strong>-${w.amount.toFixed(2)} ${state.currency}</strong>
-        </div>`
-      ).join("");
-    }
-
-    function processTransaction(type) {
-      const isDeposit = type === "deposit";
-      const network = document.getElementById(isDeposit ? "depositNetwork" : "withdrawNetwork").value;
-      const phoneEl = document.getElementById(isDeposit ? "depositPhone" : "withdrawPhone");
-      const amountEl = document.getElementById(isDeposit ? "depositAmount" : "withdrawAmount");
-      const phone = phoneEl.value.trim();
-      const amount = parseFloat(amountEl.value);
-
-      if (!isValidMobileNumber(phone)) {
-        return alert(`Tafadhali andika namba sahihi ya ${network}.`);
-      }
-      if (isNaN(amount) || amount <= 0) return alert("Weka kiasi sahihi.");
-      if (!isDeposit && amount > state.balance) return alert("Salio halitoshi kutoa kiasi hiki.");
-
-      const nowTime = new Date().toLocaleTimeString();
-
-      if (isDeposit) {
-        const sourceLabel = state.gatewayUrl ? `${network} (${state.gatewayUrl})` : network;
-        recordConnectedDeposit({
-          phone,
-          network,
-          amount,
-          source: sourceLabel,
-          creditBalance: true
-        });
-        alert(`Umeweka ${amount.toFixed(2)} ${state.currency} kupitia ${network} (${phone}).`);
-      } else {
-        state.balance -= amount;
-        state.withdrawals.unshift({ phone, network, amount, time: nowTime });
-        renderWithdrawalsList();
-        renderBalance();
-        alert(`Umetoa ${amount.toFixed(2)} ${state.currency} kwenda ${network} (${phone}).`);
-      }
-    }
-
-    function savePaymentSettings() {
-      state.currency = document.getElementById("cfgCurrency").value.trim() || "TZS";
-      state.gatewayUrl = document.getElementById("cfgGatewayUrl").value.trim();
-      state.gatewayKey = document.getElementById("cfgGatewayKey").value.trim();
-      refreshGatewayInfo();
-      renderBalance();
-      renderStakers();
-      renderDepositsList();
-      renderWithdrawalsList();
-      alert("Mipangilio ya malipo imehifadhiwa.");
-    }
-
-    function giveCustomerBonus() {
-      const phone = document.getElementById("bonusCustomerInput").value.trim() || state.userPhone || "Mteja";
-      const amount = parseFloat(document.getElementById("bonusAmountInput").value);
-      const note = document.getElementById("bonusNoteInput").value.trim() || "Bonasi ya Admin";
-      if (isNaN(amount) || amount <= 0) return alert("Weka kiasi cha bonasi.");
-
-      recordConnectedDeposit({
-        phone,
-        network: "BONASI YA ADMIN",
-        amount,
-        source: note,
-        creditBalance: true
-      });
-      document.getElementById("bonusAmountInput").value = "";
-      document.getElementById("bonusNoteInput").value = "";
-      alert(`Bonasi ya ${amount.toFixed(2)} ${state.currency} imetumwa kwa namba ${phone}.`);
-    }
-    function renderBalance() {
+            function renderBalance() {
       document.getElementById("balanceDisplay").textContent = state.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       document.getElementById("currencyDisplay").textContent = state.currency;
     }
