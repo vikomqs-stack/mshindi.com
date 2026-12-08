@@ -264,4 +264,89 @@ function startAutoRound(){
   clearInterval(timer);
   timer=setInterval(()=>{
     mult+=0.05+Math.random()*0.08;
-    document.getElementById("mult").innerText=mult.toFixed(
+    document.getElementById("mult").innerText=mult.toFixed(2)+"x";
+    document.getElementById("plane").style.transform="translateX("+Math.min(mult*8,140)+"px) translateY(-"+Math.min(mult*3,40)+"px)";
+    let auto=parseFloat(document.getElementById("autoCash").value||0);
+    if(auto>0 && mult>=auto && hasBet){ cashout(); return; }
+    if(mult>=crashAt){
+      clearInterval(timer); playing=false;
+      document.getElementById("aviStatus").innerText="💥 Imeanguka kwa "+crashAt.toFixed(2)+"x!";
+      addHist(crashAt.toFixed(2)+"x 💥");
+      predIndex++; if(predIndex>=3) predIndex=0; roundNum++;
+      setTimeout(startAutoRound,3000);
+    }
+  },150);
+}
+function placeBet(){
+  let b1=parseFloat(document.getElementById("bet1").value||0);
+  let b2=parseFloat(document.getElementById("bet2").value||0);
+  betTotal=b1+b2;
+  if(betTotal<=0){alert("Weka Bet kwanza");return;}
+  if(betTotal>salio+bonus){alert("Salio haitoshi. Weka Pesa kwanza.");return;}
+  hasBet=true;
+  document.getElementById("aviStatus").innerText="✅ Bet TZS "+betTotal+" imewekwa! Cashout kabla ya "+preds[predIndex]+"x";
+}
+function cashout(){
+  if(!hasBet){alert("Weka Bet kwanza");return;}
+  if(!playing){alert("Raundi imeisha, subiri inayofuata");return;}
+  clearInterval(timer); playing=false; hasBet=false;
+  let win=Math.floor(betTotal*mult);
+  salio+=win; updateBal();
+  document.getElementById("aviStatus").innerText="🎉 Umecashout "+mult.toFixed(2)+"x! Umepata TZS "+win.toLocaleString();
+  addHist(mult.toFixed(2)+"x ✅");
+  setTimeout(startAutoRound,2000);
+}
+function addHist(t){ let s=document.createElement("span"); s.innerText=t; document.getElementById("history").prepend(s); }
+function sendChat(){
+  let m=document.getElementById("chatMsg").value; if(!m) return;
+  document.getElementById("chatBox").innerHTML+="Wewe: "+m+"<br>";
+  document.getElementById("chatMsg").value="";
+}
+function wekaPesa(){
+  let kiasi=prompt("Weka kiasi - Min TZS "+minDep);
+  if(!kiasi||kiasi=="") return;
+  if(parseFloat(kiasi)<minDep){alert("Minimum Deposit ni TZS "+minDep);return;}
+  let namba=prompt("Weka namba yako ya M-Pesa / Tigo / Airtel");
+  if(!namba||namba=="") return;
+  window.location.href=PAY_LINK;
+}
+function toaPesa(){
+  let kiasi=prompt("Weka kiasi cha kutoa - Min TZS "+minWith);
+  if(!kiasi) return;
+  if(parseFloat(kiasi)<minWith){alert("Minimum Withdrawal ni TZS "+minWith);return;}
+  if(parseFloat(kiasi)>salio){alert("Salio haitoshi");return;}
+  alert("✅ Ombi la kutoa TZS "+kiasi+" limetumwa kwa Admin.");
+  document.getElementById("adminList").innerHTML+="Ombi: TOA TZS "+kiasi+"<br>";
+}
+function closeAdmin(){ document.getElementById("adminBox").classList.add("hidden"); }
+function unlockAdmin(){
+  if(document.getElementById("passcode").value=="979254"){
+    document.getElementById("adminLock").classList.add("hidden");
+    document.getElementById("adminContent").classList.remove("hidden");
+  } else alert("Passcode sio sahihi!");
+}
+function savePredict(){
+  preds=[document.getElementById("pred1").value,document.getElementById("pred2").value,document.getElementById("pred3").value];
+  localStorage.setItem("mshindi_preds",JSON.stringify(preds));
+  predIndex=0; updatePredict();
+  document.getElementById("predMsg").innerText="✅ ACTIVE! Raundi itaanguka kwa "+preds[0]+"x, halafu "+preds[1]+"x, halafu "+preds[2]+"x";
+}
+function saveSettings(){
+  minDep=parseFloat(document.getElementById("setMinDep").value||1000);
+  minWith=parseFloat(document.getElementById("setMinWith").value||2000);
+  regBonus=parseFloat(document.getElementById("setBonus").value||500);
+  updateBal(); alert("Settings zimehifadhiwa!");
+}
+function setGwLink(){
+  let gw=document.getElementById("gwSelect").value;
+  if(gw=="Pesapal") document.getElementById("gwLink").value="https://store.pesapal.com/mshindipesadeposit";
+  else if(gw=="Custom") document.getElementById("gwLink").value="";
+}
+function saveGateway(){
+  PAY_LINK=document.getElementById("gwLink").value;
+  localStorage.setItem("mshindi_paylink",PAY_LINK);
+  document.getElementById("gwMsg").innerText="✅ Gateway Imehifadhiwa: "+PAY_LINK;
+}
+</script>
+</body>
+</html>
