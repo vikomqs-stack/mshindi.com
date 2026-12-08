@@ -1,0 +1,15 @@
+{
+  "name": "MSHINDI.COM",
+  "short_name": "MSHINDI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#e11d48",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/744/744465.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
