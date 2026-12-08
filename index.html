@@ -1,115 +1,223 @@
-<!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MSHINDI.COM ✈️</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#e11d48">
-<meta name="mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/744/744465.png">
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MSHINDI - Aviator | Betika Style</title>
 <style>
-*{box-sizing:border-box;font-family:Arial}body{margin:0;background:#0a0a0f;color:#fff}
-header{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#111118;flex-wrap:wrap;gap:6px}
-.logo{font-weight:900;font-size:19px;cursor:pointer;user-select:none}.logo span{color:#e11d48}
-.bal{background:#e11d48;padding:7px 12px;border-radius:20px;font-weight:900;font-size:13px}
-.topBtn{padding:7px 12px;border-radius:20px;font-size:12px;width:auto;margin:0}
-.card{background:#1a1a26;margin:10px;padding:12px;border-radius:14px}
-input,select{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:none;background:#2a2a3a;color:#fff}
-button{border:none;padding:13px;border-radius:10px;font-weight:900;width:100%;margin:4px 0}
-.y{background:#e11d48;color:#fff}.o{background:transparent;border:1px solid #e11d48;color:#fff}
-.hidden{display:none!important}
-#game{height:260px;background:linear-gradient(#0a0a2e,#1a0033);position:relative;overflow:hidden;border-radius:14px;margin:10px}
-#plane{position:absolute;left:10px;bottom:20px;font-size:22px;z-index:2}
-#trail{position:absolute;left:0;bottom:0;width:100%;height:100%}
-#mult{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:52px;font-weight:900;color:#fff;text-shadow:0 0 20px #e11d48}
-#status{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:6px 14px;border-radius:20px;font-weight:900;font-size:13px;white-space:nowrap}
-.crash{color:#ff1744!important}.fly{color:#00e676!important}
-.betBox{background:#1a1a26;padding:12px;border-radius:12px;margin:8px 0}
-.row{display:flex;gap:8px}.abtn{background:#2a2a3a;color:#fff;padding:10px}.abtn.active{background:#e11d48}
-.betBtn{background:#00c853;color:#fff;font-size:22px;padding:16px}.cashBtn{background:#f5c542;color:#000;font-size:22px;padding:16px}
-.histBtn{padding:6px 10px;border-radius:20px;font-size:12px;width:auto;margin:2px}
-.win{color:#00e676}.lose{color:#ff1744}
-.liveRow{display:flex;justify-content:space-between;padding:6px 8px;border-bottom:1px solid #333;font-size:13px}
-.adminBox{background:#0f0f1a;border:1px solid #f5c542;border-radius:12px;padding:12px;margin:10px 0}
-.adminBox h3{color:#f5c542;margin:5px 0}
-.predRow{display:flex;justify-content:space-between;align-items:center;background:#1a1a26;padding:10px 12px;border-radius:10px;margin:6px 0;border-left:4px solid #00e676}
-.topBar{display:flex;gap:6px;margin:10px 10px 0}
-.topBar button{padding:10px;font-size:13px}
-</style></head><body>
-<header><div class="logo" id="logoTap">🇹🇿 MSHINDI<span>.COM ✈️</span></div><div style="display:flex;gap:5px;align-items:center"><button class="topBtn y" id="topReg" onclick="showAuth('r')">JISAJILI</button><button class="topBtn o" id="topLog" onclick="showAuth('l')">INGIA</button><div class="bal" id="hBal">TZS 0</div></div></header>
-<div id="adminPanel" class="hidden" style="background:#111118;margin:10px;padding:14px;border-radius:14px;border:2px solid #f5c542">
-<h2 style="text-align:center;color:#f5c542">🔐 ADMIN PANEL - MSHINDI.COM</h2>
-<div class="adminBox"><h3>🔮 PREDICTOR - Raundi 3 Zijazo (LIVE)</h3><div id="predList"></div><p style="font-size:12px;color:#f5c542">Sasa: <b id="adminCurrent">-</b> • Status: <b id="adminStatus">-</b> • Crash ya sasa: <b id="adminCrashNow">-</b></p><input id="setCrash" type="number" step="0.1" placeholder="Weka crash ya raundi inayofuata - mfano 1.5"><button class="y" onclick="setNextCrash()">WEKA CRASH YA RAUNDI INAYOFUATA</button><button class="o" onclick="setNextCrashRandom()">🎲 RUDI RANDOM</button></div>
-<div class="adminBox"><h3>🔗 LINK YA MALIPO - GATEWAY YOYOTE</h3><select id="gwName" onchange="gwHint()"><option value="Flutterwave">Flutterwave - M-Pesa KE/TZ, Card, Bank - Inatoa kwenda Kenya</option><option value="Pesapal">Pesapal - TZ / KE - M-Pesa, Card</option><option value="Paystack">Paystack - Card, M-Pesa</option><option value="DPO">DPO Pay - Card, M-Pesa</option><option value="Selcom">Selcom - M-Pesa, Tigo, Airtel, Halo - TZ</option><option value="AzamPay">AzamPay - M-Pesa, Tigo, Airtel - TZ</option><option value="Stripe">Stripe - Card Duniani</option><option value="M-Pesa Daraja">M-Pesa Daraja - STK Push</option><option value="Custom">Nyengine / Link Yangu Mwenyewe</option></select><p id="gwHint" style="font-size:12px;color:#f5c542"></p><input id="gwMerchant" placeholder="Merchant ID / Business Name - MSHINDI"><input id="gwKey" placeholder="Public Key / Consumer Key"><input id="gwSecret" placeholder="Secret Key / Consumer Secret"><input id="gwCheckout" placeholder="Checkout / Payment Link - https://..."><input id="gwCallback" placeholder="Callback URL - https://mshindi.com/callback"><input id="gwWebhook" placeholder="Webhook URL (hiari)"><button class="y" onclick="saveGateway()">HIFADHI GATEWAY</button><p id="paySaved" style="font-size:12px;color:#00e676"></p><div style="background:#1a1a26;padding:10px;border-radius:10px;font-size:12px;line-height:1.6"><b>Gateway sasa:</b><br><span id="gwNow">Hakuna bado</span></div></div>
-<div class="adminBox"><h3>🎁 TOA BONUS KWA MTEJA</h3><input id="bonusPhone" placeholder="Namba ya Mteja - 075xxxxxxx"><input id="bonusAmt" type="number" placeholder="Kiasi - mfano 5000"><button class="y" onclick="giveBonus()">TUMA BONUS</button><p id="bonusMsg" style="font-size:12px"></p></div>
-<div class="adminBox"><h3>👥 WATEJA + DEPOSITS</h3><div style="display:flex;gap:8px"><div style="flex:1;background:#1a1a26;padding:10px;border-radius:10px;text-align:center"><b style="font-size:20px" id="totalUsers">0</b><br>Wateja</div><div style="flex:1;background:#1a1a26;padding:10px;border-radius:10px;text-align:center"><b style="font-size:18px;color:#00e676" id="totalDep">0</b><br>Deposits</div><div style="flex:1;background:#1a1a26;padding:10px;border-radius:10px;text-align:center"><b style="font-size:18px;color:#ff1744" id="totalWit">0</b><br>Kutoa</div></div><div id="adminUsers" style="margin-top:10px"></div><button class="o" onclick="refreshAdmin()">🔄 ONYESHA UPYA</button></div>
-<button class="o" onclick="closeAdmin()">Funga Panel</button>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0b0f1a;color:white}
+.header{background:linear-gradient(90deg,#16a34a,#eab308);padding:14px;text-align:center;font-weight:900;font-size:24px;letter-spacing:1px}
+.nav{display:flex;gap:8px;padding:10px;overflow:auto}
+.nav button{flex:1;padding:12px;border:none;border-radius:20px;font-weight:bold;background:#1e293b;color:white;white-space:nowrap}
+.nav button.active{background:#22c55e}
+.card{background:#1e293b;margin:12px;padding:15px;border-radius:14px}
+input,select{width:100%;padding:12px;margin:7px 0;border-radius:9px;border:none;background:#0f172a;color:white}
+button{cursor:pointer}
+.btn-green{width:100%;padding:14px;border:none;border-radius:11px;background:#22c55e;color:white;font-weight:bold;font-size:16px}
+.btn-gold{width:100%;padding:14px;border:none;border-radius:11px;background:#eab308;color:black;font-weight:bold;font-size:16px}
+.btn-red{width:100%;padding:14px;border:none;border-radius:11px;background:#ef4444;color:white;font-weight:bold}
+.btn-dark{width:100%;padding:12px;border:none;border-radius:11px;background:#334155;color:white;font-weight:bold}
+.hidden{display:none}
+#plane{font-size:60px;text-align:center;transition:0.2s}
+#mult{font-size:42px;text-align:center;color:#facc15;font-weight:900}
+.badge{background:#22c55e;padding:4px 10px;border-radius:20px;font-size:12px}
+.flex{display:flex;gap:8px}.flex button{flex:1}
+label{font-size:13px;color:#cbd5e1}
+</style>
+</head>
+<body>
+<div class="header">🏆 MSHINDI • AVIATOR</div>
+<div class="nav">
+<button onclick="showTab('home',this)" class="active">🏠 Home</button>
+<button onclick="showTab('aviator',this)">✈️ Aviator</button>
+<button onclick="showTab('wallet',this)">💰 Wallet</button>
+<button onclick="showTab('admin',this)">⚙️ Admin</button>
 </div>
-<div id="auth" class="card">
-<h2 style="text-align:center">Karibu MSHINDI.COM ✈️</h2>
-<p style="text-align:center;font-size:14px">Ndege Ikipaa, Pesa Inapanda. Toa Kabla Haijaanguka!</p>
-<div class="row"><button class="y" onclick="tab('r')">JISAJILI BURE</button><button class="o" onclick="tab('l')">INGIA</button></div>
-<div id="boxR"><input id="rN" placeholder="Jina Kamili"><input id="rP" placeholder="Namba Simu 075xxxxxxx"><input id="rPw" type="password" placeholder="Neno la Siri"><button class="y" onclick="reg()">JISAJILI BURE →</button><p style="font-size:12px;text-align:center">Jisajili, weka pesa, anza kucheza - Pesa Halisi</p></div>
-<div id="boxL" class="hidden"><input id="lP" placeholder="Namba Simu"><input id="lPw" type="password" placeholder="Neno la Siri"><button class="y" onclick="log()">INGIA →</button></div>
-<p style="font-size:12px">⚠️ Umri 18+. Cheza kwa uangalifu.</p>
+
+<!-- HOME -->
+<div id="tab-home" class="card">
+<h2>Karibu MSHINDI 👋</h2>
+<p>Salio: <b style="color:#22c55e;font-size:22px">KES <span class="salioTxt">0</span></b> | Bonus: <b style="color:#facc15">KES <span class="bonusTxt">0</span></b></p>
+<input id="loginPhone" placeholder="Namba ya simu - mfano 0712345678">
+<input id="loginPass" type="password" placeholder="Password">
+<button class="btn-green" onclick="login()">INGIA / JISAJILI</button>
+<p style="font-size:12px;color:#94a3b8;text-align:center">Admin Passcode: 1234 • Admin Phone: 0781561051</p>
+<div id="afterLogin" class="hidden">
+<p>Umeingia kama: <b id="showUser"></b></p>
+<button class="btn-gold" onclick="showTab('wallet',document.querySelectorAll('.nav button')[2])">💰 WEKA PESA SASA</button>
 </div>
-<div id="dash" class="hidden">
-<div style="background:#1a1a26;margin:10px;padding:8px 10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center">
-<div><b id="uName" style="font-size:13px"></b><br><b style="font-size:12px;color:#f5c542">💰 HALISI</b> • <b style="font-size:13px">Salio: <span id="bal">TZS 0</span></b><span id="uPhone" style="display:none"></span></div>
-<div><button onclick="logout()" style="width:auto;padding:7px 10px;font-size:12px;background:transparent;border:1px solid #e11d48;color:#fff;border-radius:20px">Toka</button></div>
 </div>
-<div class="topBar"><button class="y" onclick="quickDep()">💰 WEKA PESA</button><button class="o" onclick="quickWit()">💸 TOA PESA</button><button style="background:#00c853;color:#fff" onclick="scrollToGame()">✈️ CHEZA SASA</button></div>
-<div id="game"><canvas id="trail" width="350" height="260"></canvas><div id="status">⏳ INASUBIRI RAUNDI...</div><div id="plane">✈️</div><div id="mult">1.00x</div></div>
-<div style="margin:0 10px;display:flex;gap:6px;flex-wrap:wrap" id="histTop"></div>
-<div class="card" style="margin-top:5px">
-<div class="row">
-<div style="flex:1" class="betBox"><b>DAU 1</b><div class="row"><button class="abtn active" onclick="setA(1,1000,this)">1,000</button><button class="abtn" onclick="setA(1,5000,this)">5,000</button><button class="abtn" onclick="setA(1,10000,this)">10,000</button></div><input id="amt1" type="number" value="1000"><div class="row"><span style="font-size:12px;padding:10px 0">Auto Toka:</span><input id="auto1" type="number" value="2.00" step="0.1" style="width:80px"></div><button id="btn1" class="betBtn" onclick="placeBet(1)">WEKA DAU 1</button><div id="res1" style="text-align:center;font-weight:900;margin-top:6px"></div></div>
-<div style="flex:1" class="betBox"><b>DAU 2</b><div class="row"><button class="abtn" onclick="setA(2,1000,this)">1,000</button><button class="abtn active" onclick="setA(2,5000,this)">5,000</button><button class="abtn" onclick="setA(2,10000,this)">10,000</button></div><input id="amt2" type="number" value="5000"><div class="row"><span style="font-size:12px;padding:10px 0">Auto Toka:</span><input id="auto2" type="number" value="3.00" step="0.1" style="width:80px"></div><button id="btn2" class="betBtn" onclick="placeBet(2)">WEKA DAU 2</button><div id="res2" style="text-align:center;font-weight:900;margin-top:6px"></div></div>
+
+<!-- AVIATOR -->
+<div id="tab-aviator" class="card hidden">
+<h2>✈️ AVIATOR - Betika Style</h2>
+<div id="plane">✈️</div>
+<div id="mult">1.00x</div>
+<p style="text-align:center" id="aviStatus">Bonyeza START kucheza</p>
+<input id="betAmount" type="number" placeholder="Weka Bet - Min KES 10">
+<div class="flex">
+<button class="btn-green" onclick="startAviator()">▶️ START</button>
+<button class="btn-gold" onclick="cashout()">💸 CASHOUT</button>
 </div>
-<p style="text-align:center;font-size:13px">Raundi inayofuata: <b id="next">5</b>s • Ushindi mkubwa leo: <b style="color:#00e676">TZS 2,450,000</b></p>
+<p style="font-size:12px">History: <span id="history">-</span></p>
 </div>
-<div class="card" id="moneyCard"><h3>💰 Pesa - Tanzania</h3><p style="font-size:13px">Unalipa kupitia: <b id="payMethodShow" style="color:#f5c542">Gateway - Weka kwenye Admin</b></p><select id="m"><option>M-Pesa</option><option>Tigo Pesa</option><option>Airtel Money</option><option>HaloPesa</option><option>Card / Visa</option><option>Bank</option></select><input id="dPh" placeholder="Namba ya Simu"><input id="dAm" type="number" placeholder="Kiasi - mfano 10000"><button class="y" onclick="dep()">WEKA PESA KUPITIA GATEWAY →</button><button class="o" onclick="wit()">TOA PESA</button><p style="font-size:12px">Weka: chini 1,000 • Toa: chini 5,000, ada 500</p></div>
-<div class="card"><h3>👥 Dau za Watu - Live</h3><div id="live"></div></div>
-<div class="card"><h3>📜 Historia Yangu</h3><div id="hist"><p>Hakuna bado</p></div></div>
-<div class="card"><h3>🎓 Jinsi ya Kucheza</h3><p style="font-size:13px;line-height:1.7">1. Weka Pesa kwanza kupitia Gateway<br>2. Ndege ikipaa, multiplier inapanda<br>3. Bonyeza TOA kabla ndege haijaanguka<br><br>📞 Msaada: WhatsApp 0752 123 456 • mshindi.com</p></div>
+
+<!-- WALLET -->
+<div id="tab-wallet" class="card hidden">
+<h2>💰 Wallet - Deposit / Withdraw</h2>
+<p>Salio: <b style="color:#22c55e">KES <span class="salioTxt">0</span></b></p>
+<p>Minimum Deposit: <b id="minDepTxt">KES 50</b> | Minimum Withdrawal: <b id="minWithTxt">KES 100</b></p>
+<h3>WEKA PESA</h3>
+<input id="depAmount" type="number" placeholder="Kiasi - mfano 500">
+<input id="depPhone" placeholder="Namba ya M-Pesa">
+<button class="btn-green" onclick="wekaPesaPrompt()">💰 WEKA PESA - Prompt Direct</button>
+<p style="font-size:12px;color:#94a3b8">Uta-prompt kiasi + namba, kisha unaenda Pesapal / Lipwa / Pay Hero direct - hakuna OK</p>
+<h3>TOA PESA</h3>
+<input id="withAmount" type="number" placeholder="Kiasi cha kutoa">
+<input id="withPhone" placeholder="Namba ya kupokelea">
+<button class="btn-dark" onclick="toaPesa()">TOA PESA</button>
+<p id="walletMsg" style="color:#facc15"></p>
 </div>
+
+<!-- ADMIN - PASSCODE -->
+<div id="tab-admin" class="card hidden">
+<div id="adminLock">
+<h2>🔒 Admin - Weka Passcode</h2>
+<input id="passcode" type="password" placeholder="Passcode - mfano 1234">
+<button class="btn-red" onclick="unlockAdmin()">FUNGUA ADMIN</button>
+</div>
+<div id="adminContent" class="hidden">
+<h2>⚙️ ADMIN PANEL</h2>
+<p>Gateway sasa: <b id="gwNow" style="color:#22c55e">Pesapal • MSHINDI</b></p>
+<h3>⚙️ SETTINGS - Minimum</h3>
+<label>Minimum Deposit (KES)</label>
+<input id="setMinDep" type="number" value="50">
+<label>Minimum Withdrawal (KES)</label>
+<input id="setMinWith" type="number" value="100">
+<label>Bonus ya Kujisajili (KES)</label>
+<input id="setBonus" type="number" value="20">
+<button class="btn-dark" onclick="saveSettings()">HIFADHI SETTINGS</button>
+
+<h3>🔗 LINK YA MALIPO - GATEWAY</h3>
+<label>Chagua Gateway</label>
+<select id="gwSelect">
+<option value="Pesapal">Pesapal - TZ / KE - M-Pesa, Card</option>
+<option value="Lipwa Solutions">Lipwa Solutions - M-Pesa, Airtel</option>
+<option value="Pay Hero">Pay Hero - M-Pesa, Airtel, Card</option>
+</select>
+<label>Merchant ID / Business Name</label>
+<input id="gwMerchant" value="MSHINDI">
+<label>Checkout / Payment Link</label>
+<input id="gwLink" value="https://store.pesapal.com/mshindipesadeposit">
+<label>Callback URL</label>
+<input value="https://vikomqs-stack.github.io/mshindi.co" readonly>
+<button class="btn-red" onclick="saveGateway()">HIFADHI GATEWAY</button>
+<p id="gwMsg" style="color:#22c55e;font-weight:bold"></p>
+
+<h3>👥 Wateja / Deposits / Withdrawals</h3>
+<div id="adminList">Hakuna ombi bado</div>
+<br>
+<button class="btn-dark" onclick="lockAdmin()">Funga Admin</button>
+</div>
+</div>
+
 <script>
-let U=JSON.parse(localStorage.getItem('tzav')||'{}'),cur=null,bal=0;
-let mult=1,crashAt=2.5,playing=false,waiting=5,bets={1:null,2:null},histMult=[];
-let totalDepAll=parseInt(localStorage.getItem('msh_totalDep')||'0'),totalWitAll=parseInt(localStorage.getItem('msh_totalWit')||'0');
-let names=['Juma','Neema','Baraka','Zawadi','Musa','Asha','Kelvin','Fatuma','Erick','Rehema','Oscar','Mwanaidi'];
-let crashQueue=[];function genOne(){let r=Math.random();if(r<0.08)return 1+Math.random()*0.4;if(r<0.55)return 1+Math.random()*1.8;if(r<0.88)return 2+Math.random()*4;return 4+Math.random()*16;}function fillQ(){while(crashQueue.length<3)crashQueue.push(parseFloat(genOne().toFixed(2)));}fillQ();
-function renderPred(){let labels=['RAUNDI INAYOFUATA →','RAUNDI YA 2','RAUNDI YA 3'];let h='';crashQueue.forEach((v,i)=>{let col=v>=5?'#7c3aed':v>=2?'#00e676':'#ff1744';h+='<div class="predRow"><span><b>'+labels[i]+'</b></span><span style="font-size:28px;font-weight:900;color:'+col+'">'+v.toFixed(2)+'x</span></div>';});let el=document.getElementById('predList');if(el)el.innerHTML=h;}
-renderPred();
-function gwHint(){let g=document.getElementById('gwName').value;let hints={'Flutterwave':'Flutterwave: flutterwave.com → Settings → API Keys. Inatoa kwenda Kenya M-Pesa 254...','Pesapal':'Pesapal: pesapal.com → Business → Pata Consumer Key + Secret.','Paystack':'Paystack: paystack.com → Settings → API Keys.','DPO':'DPO: dpogroup.com → Pata Company Token.','Selcom':'Selcom: selcom.co.tz → Merchant Portal → Pata API Key. TZ pekee.','AzamPay':'AzamPay: azampay.co.tz → Pata App Name + API Key.','Stripe':'Stripe: stripe.com → Developers → API Keys.','M-Pesa Daraja':'Daraja: developer.safaricom.co.ke → Consumer Key + Secret + Passkey.','Custom':'Weka link yako mwenyewe.'};document.getElementById('gwHint').textContent=hints[g]||'';}
-function saveGateway(){let gw={name:document.getElementById('gwName').value,merchant:document.getElementById('gwMerchant').value,key:document.getElementById('gwKey').value,secret:document.getElementById('gwSecret').value,checkout:document.getElementById('gwCheckout').value,callback:document.getElementById('gwCallback').value,webhook:document.getElementById('gwWebhook').value};localStorage.setItem('msh_gateway',JSON.stringify(gw));document.getElementById('paySaved').textContent='✅ Gateway Imehifadhiwa: '+gw.name;showGwNow();}
-function showGwNow(){let gw=JSON.parse(localStorage.getItem('msh_gateway')||'{}');if(gw.name){document.getElementById('gwNow').innerHTML=gw.name+' • Merchant: '+(gw.merchant||'-')+'<br>Checkout: '+(gw.checkout||'-')+'<br>Callback: '+(gw.callback||'-');let ps=document.getElementById('payMethodShow');if(ps)ps.textContent=gw.name+' • '+(gw.merchant||'');}}
-showGwNow();gwHint();
-let tapCount=0,lastTap=0;document.getElementById('logoTap').addEventListener('click',()=>{let now=Date.now();if(now-lastTap>1000)tapCount=0;tapCount++;lastTap=now;if(tapCount>=3){tapCount=0;let code=prompt('🔐 ADMIN PANEL\nIngiza Passcode:');if(code=='979254'){document.getElementById('adminPanel').classList.remove('hidden');refreshAdmin();renderPred();let gw=JSON.parse(localStorage.getItem('msh_gateway')||'{}');if(gw.name)document.getElementById('gwName').value=gw.name;if(gw.merchant)document.getElementById('gwMerchant').value=gw.merchant;if(gw.key)document.getElementById('gwKey').value=gw.key;if(gw.secret)document.getElementById('gwSecret').value=gw.secret;if(gw.checkout)document.getElementById('gwCheckout').value=gw.checkout;if(gw.callback)document.getElementById('gwCallback').value=gw.callback;if(gw.webhook)document.getElementById('gwWebhook').value=gw.webhook;gwHint();showGwNow();document.getElementById('adminPanel').scrollIntoView();}else if(code!=null)alert('Passcode si sahihi');}});
-function closeAdmin(){document.getElementById('adminPanel').classList.add('hidden');}
-function setNextCrash(){let v=parseFloat(document.getElementById('setCrash').value);if(!v||v<1)return alert('Weka 1.0 au zaidi');crashQueue[0]=v;renderPred();alert('✅ Raundi inayofuata itaanguka @ '+v.toFixed(2)+'x');}
-function setNextCrashRandom(){crashQueue[0]=parseFloat(genOne().toFixed(2));renderPred();alert('Imerudi Random');}
-function giveBonus(){let ph=document.getElementById('bonusPhone').value,amt=parseFloat(document.getElementById('bonusAmt').value);if(!U[ph])return document.getElementById('bonusMsg').textContent='❌ Hakuna mteja huyo';if(!amt)return document.getElementById('bonusMsg').textContent='❌ Weka kiasi';U[ph].bal=(U[ph].bal||0)+amt;localStorage.setItem('tzav',JSON.stringify(U));if(cur==ph){bal=U[ph].bal;upd();}document.getElementById('bonusMsg').textContent='✅ Bonus TZS '+amt.toLocaleString()+' imetumwa kwa '+U[ph].n+' ('+ph+')';}
-function refreshAdmin(){let users=Object.keys(U);document.getElementById('totalUsers').textContent=users.length;document.getElementById('totalDep').textContent='TZS '+totalDepAll.toLocaleString();document.getElementById('totalWit').textContent='TZS '+totalWitAll.toLocaleString();document.getElementById('adminCurrent').textContent=playing?mult.toFixed(2)+'x':'Subiri';document.getElementById('adminStatus').textContent=playing?'INAPAA':'INASUBIRI';document.getElementById('adminCrashNow').textContent=playing?crashAt.toFixed(2)+'x':'-';renderPred();let h='';users.forEach(ph=>{let u=U[ph];let depHist=localStorage.getItem('tzav_dep_'+ph)||'0';h+='<div style="background:#1a1a26;padding:10px;border-radius:10px;margin:5px 0;display:flex;justify-content:space-between"><span><b>'+u.n+'</b><br><span style="font-size:12px">'+ph+'</span></span><span style="text-align:right;font-size:12px">Salio: '+((u.bal||0).toLocaleString())+'<br>Deposits: TZS '+parseInt(depHist).toLocaleString()+'</span></div>';});document.getElementById('adminUsers').innerHTML=h||'<p>Hakuna wateja bado</p>';}
-function showAuth(t){document.getElementById('auth').classList.remove('hidden');tab(t);document.getElementById('auth').scrollIntoView();}
-function scrollToGame(){document.getElementById('game').scrollIntoView();}
-function quickDep(){document.getElementById('moneyCard').scrollIntoView();document.getElementById('dAm').focus();}
-function quickWit(){document.getElementById('moneyCard').scrollIntoView();document.getElementById('dAm').focus();}
-function tab(t){document.getElementById('boxR').classList.toggle('hidden',t!='r');document.getElementById('boxL').classList.toggle('hidden',t!='l');}
-function reg(){let n=document.getElementById('rN').value,p=document.getElementById('rP').value,pw=document.getElementById('rPw').value;if(!n||!p||!pw)return alert('Jaza zote');if(U[p])return alert('Tayari umesajiliwa, ingia');U[p]={n,pw,bal:0};localStorage.setItem('tzav',JSON.stringify(U));alert('Hongera '+n+'! Salio lako ni 0. Weka pesa ili uanze.');go(p);}
-function log(){let p=document.getElementById('lP').value,pw=document.getElementById('lPw').value;if(!U[p])return alert('Hakuna akaunti, jisajili kwanza');if(U[p].pw!=pw)return alert('Neno la siri si sahihi');go(p);}
-function go(p){cur=p;bal=U[p].bal||0;localStorage.setItem('msh_session',p);document.getElementById('auth').classList.add('hidden');document.getElementById('dash').classList.remove('hidden');document.getElementById('topReg').style.display='none';document.getElementById('topLog').style.display='none';document.getElementById('uName').textContent='Karibu, '+U[p].n;document.getElementById('uPhone').textContent=p;upd();let hh=localStorage.getItem('tzav_hist_'+p)||'';if(hh)document.getElementById('hist').innerHTML=hh.split('|||').filter(x=>x).map(x=>'<p style="background:#2a2a3a;padding:8px;border-radius:8px">'+x+'</p>').join('');}
-function logout(){if(cur){U[cur].bal=bal;localStorage.setItem('tzav',JSON.stringify(U));}cur=null;localStorage.removeItem('msh_session');document.getElementById('auth').classList.remove('hidden');document.getElementById('dash').classList.add('hidden');document.getElementById('topReg').style.display='block';document.getElementById('topLog').style.display='block';}
-function upd(){document.getElementById('bal').textContent='TZS '+bal.toLocaleString();document.getElementById('hBal').textContent='TZS '+bal.toLocaleString();}
-function setA(n,v,e){document.getElementById('amt'+n).value=v;e.parentElement.querySelectorAll('.abtn').forEach(b=>b.classList.remove('active'));e.classList.add('active');}
-let wobble=0;function drawPlane(){let c=document.getElementById('trail'),x=c.getContext('2d');x.clearRect(0,0,350,260);if(!playing)return;wobble+=0.4;let px=10+mult*11,py=240-Math.min(mult*15+Math.sin(wobble)*6,175);x.strokeStyle='#e11d48';x.lineWidth=2;x.beginPath();x.moveTo(10,240);x.quadraticCurveTo(px/2,240+Math.sin(wobble*2)*8,px,py);x.stroke();let pl=document.getElementById('plane');pl.style.left=px+'px';pl.style.bottom=(260-py-15+Math.sin(wobble*3)*3)+'px';pl.style.transform='rotate('+ (Math.sin(wobble)*10) +'deg)';}
-function makeLive(){let h='';for(let i=0;i<6;i++){let nm=names[Math.floor(Math.random()*names.length)]+'***',amt=[1000,2000,5000,10000,20000][Math.floor(Math.random()*5)],m=(1+Math.random()*8).toFixed(2),won=Math.random()>0.4;h+='<div class="liveRow"><span>'+nm+'</span><span>TZS '+amt.toLocaleString()+'</span><span class="'+(won?'win':'lose')+'">'+(won?m+'x • +'+(amt*m-amt).toLocaleString():'💥 Imeanguka')+'</span></div>';}document.getElementById('live').innerHTML=h;}
-function placeBet(n){if(!cur)return alert('Jisajili / Ingia kwanza');if(playing)return alert('Raundi imeanza tayari, subiri inayofuata');let amt=parseFloat(document.getElementById('amt'+n).value);if(!amt||amt<500)return alert('Chini ni 500');if(amt>bal)return alert('Salio halitoshi - Weka pesa kwanza');bal-=amt;upd();bets[n]={amt,auto:parseFloat(document.getElementById('auto'+n).value)||0,active:true};let b=document.getElementById('btn'+n);b.textContent='⏳ UNASUBIRI...';b.disabled=true;document.getElementById('res'+n).textContent='Dau: '+amt.toLocaleString()+' • Auto: '+bets[n].auto+'x';}
-function cashout(n){if(!bets[n]||!bets[n].active||!playing)return;let win=Math.floor(bets[n].amt*mult);bal+=win;upd();document.getElementById('res'+n).innerHTML='<span style="color:#00e676">✅ UMETOA @ '+mult.toFixed(2)+'x • +'+win.toLocaleString()+'</span>';add('✅ DAU '+n+' UMETOA @ '+mult.toFixed(2)+'x • +'+win.toLocaleString());bets[n].active=false;let b=document.getElementById('btn'+n);b.textContent='WEKA DAU '+n;b.disabled=false;b.className='betBtn';}
-function add(s){let h=document.getElementById('hist');if(h.innerHTML.includes('Hakuna'))h.innerHTML='';h.innerHTML='<p style="background:#2a2a3a;padding:8px;border-radius:8px">'+s+'</p>'+h.innerHTML;if(cur){let old=localStorage.getItem('tzav_hist_'+cur)||'';localStorage.setItem('tzav_hist_'+cur,s+'|||'+old);}if(cur){U[cur].bal=bal;localStorage.setItem('tzav',JSON.stringify(U));}}
-function tick(){let st=document.getElementById('status'),mEl=document.getElementById('mult');if(!playing){waiting-=0.1;document.getElementById('next').textContent=Math.max(0,Math.ceil(waiting));st.textContent='⏳ RAUNDI INAYOFUATA KATIKA '+Math.max(0,Math.ceil(waiting))+'s';mEl.textContent='1.00x';mEl.className='';if(waiting<=0){playing=true;mult=1;crashAt=crashQueue.shift();fillQ();renderPred();if(document.getElementById('adminPanel')&&!document.getElementById('adminPanel').classList.contains('hidden'))refreshAdmin();st.textContent='✈️ NDEGE IMEANZA KUPAA!';makeLive();[1,2].forEach(n=>{if(bets[n]){let b=document.getElementById('btn'+n);b.textContent='💰 TOA @ 1.00x';b.className='cashBtn';b.disabled=false;b.onclick=()=>cashout(n);}});}return;}mult+=mult*0.012+0.008;mEl.textContent=mult.toFixed(2)+'x';mEl.className='fly';st.textContent='✈️ INAPAA... TOA SASA!';drawPlane();[1,2].forEach(n=>{if(bets[n]&&bets[n].active){let b=document.getElementById('btn'+n);b.textContent='💰 TOA @ '+mult.toFixed(2)+'x • +'+Math.floor(bets[n].amt*mult).toLocaleString();if(bets[n].auto&&mult>=bets[n].auto)cashout(n);}});if(mult>=crashAt){playing=false;waiting=5;mEl.textContent='💥 '+crashAt.toFixed(2)+'x';mEl.className='crash';st.textContent='💥 NDEGE IMEANGUKA @ '+crashAt+'x';document.getElementById('plane').textContent='💥';setTimeout(()=>{document.getElementById('plane').textContent='✈️';document.getElementById('plane').style.left='10px';document.getElementById('plane').style.bottom='20px';document.getElementById('plane').style.transform='rotate(0deg)';},1200);histMult.unshift(crashAt);if(histMult.length>8)histMult.pop();document.getElementById('histTop').innerHTML=histMult.map(m=>'<button class="histBtn" style="background:'+(m>=5?'#7c3aed':m>=2?'#00c853':'#ff1744')+'">'+m+'x</button>').join('');[1,2].forEach(n=>{if(bets[n]&&bets[n].active){document.getElementById('res'+n).innerHTML='<span style="color:#ff1744">❌ UMEPOTEZA -'+bets[n].amt.toLocaleString()+'</span>';add('❌ DAU '+n+' UMEPOTEZA -'+bets[n].amt.toLocaleString()+' @ '+crashAt+'x');bets[n]=null;let b=document.getElementById('btn'+n);b.textContent='WEKA DAU '+n;b.disabled=false;b.className='betBtn';b.onclick=()=>placeBet(n);}else if(bets[n]){bets[n]=null;let b=document.getElementById('btn'+n);b.textContent='WEKA DAU '+n;b.disabled=false;b.className='betBtn';b.onclick=()=>placeBet(n);}});if(cur){U[cur].bal=bal;localStorage.setItem('tzav',JSON.stringify(U));}}}
-setInterval(tick,100);setInterval(makeLive,5000);makeLive();
-function dep(){let a=parseFloat(document.getElementById('dAm').value),m=document.getElementById('m').value,ph=document.getElementById('dPh').value;if(!a||a<1000)return alert('Chini ni 1,000');if(!ph)return alert('Weka namba');let gw=JSON.parse(localStorage.getItem('msh_gateway')||'{}');let gwName=gw.name||'Gateway';let gwLink=gw.checkout||'';let msg='🔗 '+gwName+' - MSHINDI.COM\n\nUtalipa TZS '+a.toLocaleString()+'\nNamba: '+ph+'\nNjia: '+m+'\nMerchant: '+(gw.merchant||'MSHINDI');if(gwLink)msg+='\n\nLink ya Kulipia:\n'+gwLink+'\n\nBonyeza OK ili kufungua link ya malipo.';let ok=confirm(msg);if(!ok)return;if(gwLink)window.open(gwLink+'?amount='+a+'&phone='+ph,'_blank');let pin=prompt('Baada ya kulipa kupitia '+gwName+', ingiza Transaction Code / Reference uliyopata:');if(!pin)return alert('Weka Reference ili pesa iingie');bal+=a;upd();totalDepAll+=a;localStorage.setItem('msh_totalDep',totalDepAll);if(cur){U[cur].bal=bal;localStorage.setItem('tzav',JSON.stringify(U));let oldDep=parseInt(localStorage.getItem('tzav_dep_'+cur)||'0');localStorage.setItem('tzav_dep_'+cur,oldDep+a);}add('💰 WEKA +'+a.toLocaleString()+' kupitia '+gwName+' • Ref: '+pin);alert('✅ Umeweka '+a.toLocaleString()+' kupitia '+gwName+' - Salio: '+bal.toLocaleString());}
-function wit(){let a=parseFloat(document.getElementById('dAm').value),ph=document.getElementById('dPh').value,m=document.getElementById('m').value;if(!a||a<5000)return alert('Chini ya kutoa ni 5,000');if(a+500>bal)return alert('Salio halitoshi + ada 500');bal-=a+500;upd();totalWitAll+=a;localStorage.setItem('msh_totalWit',totalWitAll);if(cur){U[cur].bal=bal;localStorage.setItem('tzav',JSON.stringify(U));}add('💸 KUTOA -'+a.toLocaleString()+' kupitia '+m);alert('Ombi limepokelewa, utapokea '+m+' ndani ya dakika 5-30');}
-// AUTO-LOGIN - Kumbuka mtu aliyeingia, usimuulize tena
-let savedSession=localStorage.getItem('msh_session');
-if(savedSession&&U[savedSession]){go(savedSession);}
-</script></body></html>
+let PESAPAL_LINK="https://store.pesapal.com/mshindipesadeposit";
+let salio=0, bonus=0, minDep=50, minWith=100, regBonus=20;
+let mult=1.00, playing=false, timer=null, bet=0;
+let ADMIN_PASS="1234";
+
+function showTab(id,btn){
+  ["home","aviator","wallet","admin"].forEach(t=>document.getElementById("tab-"+t).classList.add("hidden"));
+  document.getElementById("tab-"+id).classList.remove("hidden");
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+}
+function updateBal(){
+  document.querySelectorAll(".salioTxt").forEach(e=>e.innerText=salio);
+  document.querySelectorAll(".bonusTxt").forEach(e=>e.innerText=bonus);
+  document.getElementById("minDepTxt").innerText="KES "+minDep;
+  document.getElementById("minWithTxt").innerText="KES "+minWith;
+}
+function login(){
+  let p=document.getElementById("loginPhone").value;
+  if(!p){alert("Weka namba");return;}
+  document.getElementById("afterLogin").classList.remove("hidden");
+  document.getElementById("showUser").innerText=p;
+  bonus=regBonus; updateBal();
+  alert("Karibu "+p+"! Bonus KES "+regBonus+" umepewa.");
+}
+// AVIATOR
+function startAviator(){
+  bet=parseFloat(document.getElementById("betAmount").value||0);
+  if(bet<10){alert("Bet lazima iwe Min KES 10");return;}
+  if(bet>salio+bonus){alert("Salio haitoshi. Weka Pesa kwanza.");return;}
+  mult=1.00; playing=true;
+  document.getElementById("aviStatus").innerText="✈️ Ndege imeruka... Cashout kabla haijaanguka!";
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    mult+=0.05+Math.random()*0.15;
+    document.getElementById("mult").innerText=mult.toFixed(2)+"x";
+    if(Math.random()<0.02){ // crash
+      clearInterval(timer); playing=false;
+      document.getElementById("aviStatus").innerText="💥 Ndege imeanguka kwa "+mult.toFixed(2)+"x! Umepoteza bet.";
+      document.getElementById("history").innerText+=" | "+mult.toFixed(2)+"x CRASH";
+    }
+  },200);
+}
+function cashout(){
+  if(!playing){alert("Anza mchezo kwanza");return;}
+  clearInterval(timer); playing=false;
+  let win=Math.floor(bet*mult);
+  salio+=win; updateBal();
+  document.getElementById("aviStatus").innerText="🎉 Umecashout "+mult.toFixed(2)+"x! Umepata KES "+win;
+  document.getElementById("history").innerText+=" | "+mult.toFixed(2)+"x WIN";
+}
+// WALLET - PROMPT DIRECT - HAKUNA OK ALERT
+function wekaPesaPrompt(){
+  let kiasi=document.getElementById("depAmount").value || prompt("Weka kiasi unachotaka kuweka (mfano: 500)");
+  if(!kiasi || kiasi=="") return;
+  if(parseFloat(kiasi)<minDep){ alert("Minimum Deposit ni KES "+minDep); return; }
+  let namba=document.getElementById("depPhone").value || prompt("Weka namba yako ya M-Pesa (mfano: 0712345678)");
+  if(!namba || namba=="") return;
+  localStorage.setItem("pendingAmount",kiasi);
+  localStorage.setItem("pendingPhone",namba);
+  // DIRECT - HAKUNA ALERT, HAKUNA OK
+  window.location.href=PESAPAL_LINK;
+}
+function toaPesa(){
+  let k=parseFloat(document.getElementById("withAmount").value||0);
+  if(k<minWith){document.getElementById("walletMsg").innerText="Minimum Withdrawal ni KES "+minWith;return;}
+  if(k>salio){document.getElementById("walletMsg").innerText="Salio haitoshi";return;}
+  document.getElementById("walletMsg").innerText="✅ Ombi la kutoa KES "+k+" limetumwa kwa Admin. Subiri idhinisho.";
+  document.getElementById("adminList").innerHTML+="Ombi: TOA KES "+k+" kwenda "+document.getElementById("withPhone").value+"<br>";
+}
+// ADMIN
+function unlockAdmin(){
+  if(document.getElementById("passcode").value==ADMIN_PASS){
+    document.getElementById("adminLock").classList.add("hidden");
+    document.getElementById("adminContent").classList.remove("hidden");
+  } else alert("Passcode sio sahihi");
+}
+function lockAdmin(){
+  document.getElementById("adminContent").classList.add("hidden");
+  document.getElementById("adminLock").classList.remove("hidden");
+}
+function saveSettings(){
+  minDep=parseFloat(document.getElementById("setMinDep").value||50);
+  minWith=parseFloat(document.getElementById("setMinWith").value||100);
+  regBonus=parseFloat(document.getElementById("setBonus").value||20);
+  updateBal(); alert("Settings zimehifadhiwa: Min Deposit KES "+minDep+", Min Withdraw KES "+minWith);
+}
+function saveGateway(){
+  PESAPAL_LINK=document.getElementById("gwLink").value;
+  let gw=document.getElementById("gwSelect").value;
+  let m=document.getElementById("gwMerchant").value;
+  document.getElementById("gwNow").innerText=gw+" • Merchant: "+m;
+  document.getElementById("gwMsg").innerText="✅ Gateway Imehifadhiwa: "+gw+" - Checkout: "+PESAPAL_LINK;
+}
+updateBal();
+</script>
+</body>
+</html>
