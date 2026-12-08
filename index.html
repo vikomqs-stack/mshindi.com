@@ -36,26 +36,27 @@ label{font-size:13px;color:#cbd5e1;display:block;margin-top:8px}
 <div id="adminBox" class="card hidden" style="border:2px solid #f59e0b">
 <div id="adminLock">
 <h2>🔒 ADMIN PANEL - SIRI</h2>
-<p style="font-size:13px;color:#facc15">Passcode ya sasa: <b id="showPasscode">979254</b></p>
-<input id="passcode" type="password" placeholder="Weka Passcode - 979254">
+<p style="font-size:13px;color:#94a3b8">🔒 Weka Passcode kuingia Admin</p>
+<input id="passcode" type="password" placeholder="Weka Passcode">
 <button type="button" class="btn-red" onclick="unlockAdmin()">FUNGUA</button>
 <button type="button" class="btn-dark" onclick="closeAdmin()">FUNGA</button>
 </div>
 <div id="adminContent" class="hidden">
 <h2>⚙️ SETTINGS ZA ADMIN</h2>
 <h3>🔑 BADILISHA PASSCODE KEY</h3>
-<p>Passcode ya sasa: <b id="showPasscode2" style="color:#facc15">979254</b></p>
+<p style="font-size:12px;color:#94a3b8">🔒 Passcode imefichwa - ****</p>
 <label>Passcode Mpya</label><input id="newPasscode" type="password" placeholder="Weka Passcode mpya">
 <label>Rudia Passcode Mpya</label><input id="newPasscode2" type="password" placeholder="Rudia Passcode mpya">
 <button type="button" class="btn-dark" onclick="changePasscode()">BADILISHA PASSCODE</button>
 <p id="passMsg" style="color:#22c55e;font-weight:bold"></p>
-<h3>🔮 3 NEXT ROUND PREDICTOR</h3>
+<h3>🔮 3 NEXT ROUND PREDICTOR - NDANI YA PANEL PEKEE</h3>
+<p style="font-size:12px;color:#facc15">Hizi ndizo ndege itaangukia - Mteja hazioni</p>
 <label>Raundi 1</label><input id="pred1" value="1.50">
 <label>Raundi 2</label><input id="pred2" value="2.30">
 <label>Raundi 3</label><input id="pred3" value="5.00">
 <button type="button" class="btn-red" onclick="savePredict()">✅ WESHA PREDICTOR</button>
 <p id="predMsg" style="color:#22c55e;font-weight:bold"></p>
-<h3>💰 MINIMUM - UNAWEZA KUBADILISHA HAPA</h3>
+<h3>💰 MINIMUM</h3>
 <label>Minimum Deposit (TZS)</label><input id="setMinDep" type="number" value="1000">
 <label>Minimum Dau / Bet (TZS)</label><input id="setMinBet" type="number" value="100">
 <label>Minimum Withdrawal (TZS)</label><input id="setMinWith" type="number" value="500">
@@ -101,8 +102,8 @@ label{font-size:13px;color:#cbd5e1;display:block;margin-top:8px}
 <button type="button" class="btn-green" onclick="doLogin()">INGIA</button>
 <p style="font-size:13px;text-align:center">Huna akaunti? <a href="#" onclick="showAuth('register');return false;" style="color:#facc15">JISAJILI HAPA</a></p>
 </div>
-</div>
-<div id="mainBox" class="hidden">
+  </div>
+  <div id="mainBox" class="hidden">
 <div class="card">
 <div class="top"><div>Karibu, <b id="showName"></b><br><span id="showPhone2" style="font-size:12px;color:#94a3b8"></span></div><button type="button" class="btn-dark" style="width:auto" onclick="logout()">TOKA</button></div>
 <p style="background:#0f172a;padding:10px;border-radius:10px;text-align:center">Salio: <b style="color:#22c55e;font-size:22px">TZS <span id="salio">0</span></b> | Bonus: <b style="color:#facc15">TZS <span id="bonus">0</span></b></p>
@@ -126,14 +127,13 @@ label{font-size:13px;color:#cbd5e1;display:block;margin-top:8px}
 <div id="mult" style="position:absolute;right:15px;bottom:10px">1.00x</div>
 </div>
 <p style="text-align:center" id="aviStatus">Subiri raundi ianze...</p>
-<p style="text-align:center;font-size:12px">🔮 Predictor: <b id="predictTxt" style="background:#f59e0b;color:black;padding:4px 10px;border-radius:15px">1.50x • 2.30x • 5.00x</b></p>
 <div class="stake-box" id="stake1Box">
 <div class="flex" style="justify-content:center"><button type="button" class="btn-dark" style="width:auto;padding:8px 20px;border-radius:20px">Bet</button><button type="button" class="btn-dark" style="width:auto;padding:8px 20px;border-radius:20px;background:#0f172a">Auto</button></div>
 <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
 <button type="button" class="btn-dark" style="width:40px;border-radius:50%" onclick="changeBet(1,-100)">−</button>
 <input id="bet1" type="number" value="100" style="text-align:center;font-size:20px;font-weight:bold">
 <button type="button" class="btn-dark" style="width:40px;border-radius:50%" onclick="changeBet(1,100)">+</button>
-<button type="button" class="btn-green" id="btnStake1" onclick="placeBet(1)" style="font-size:18px">Bet<br><span id="stake1Win" style="font-size:16px">TZS 100</span></button>
+<button type="button" class="btn-green" id="btnStake1" onclick="placeBet(1)" style="font-size:18px">WEKA DAU<br><span style="font-size:14px">TZS <span id="stake1Win">100</span></span></button>
 </div>
 <div class="flex" style="margin-top:8px">
 <button type="button" class="btn-quick" onclick="setBet(1,100)">100</button>
@@ -149,7 +149,7 @@ label{font-size:13px;color:#cbd5e1;display:block;margin-top:8px}
 <button type="button" class="btn-dark" style="width:40px;border-radius:50%" onclick="changeBet(2,-100)">−</button>
 <input id="bet2" type="number" value="100" style="text-align:center;font-size:20px;font-weight:bold">
 <button type="button" class="btn-dark" style="width:40px;border-radius:50%" onclick="changeBet(2,100)">+</button>
-<button type="button" class="btn-green" id="btnStake2" onclick="placeBet(2)" style="font-size:18px">Bet<br><span id="stake2Win" style="font-size:16px">TZS 100</span></button>
+<button type="button" class="btn-green" id="btnStake2" onclick="placeBet(2)" style="font-size:18px">WEKA DAU<br><span style="font-size:14px">TZS <span id="stake2Win">100</span></span></button>
 </div>
 <div class="flex" style="margin-top:8px">
 <button type="button" class="btn-quick" onclick="setBet(2,100)">100</button>
@@ -187,11 +187,9 @@ document.getElementById("logoTap").addEventListener("click", function(){
   let now=Date.now();
   if(now-lastTap>800) tapCount=0;
   tapCount++; lastTap=now;
-  if(tapCount>=3){ tapCount=0; document.getElementById("adminBox").classList.remove("hidden"); document.getElementById("showPasscode").innerText=ADMIN_PASS; document.getElementById("showPasscode2").innerText=ADMIN_PASS; document.getElementById("adminBox").scrollIntoView({behavior:"smooth"}); }
+  if(tapCount>=3){ tapCount=0; document.getElementById("adminBox").classList.remove("hidden"); document.getElementById("adminBox").scrollIntoView({behavior:"smooth"}); }
 });
 window.onload=function(){
-  document.getElementById("showPasscode").innerText=ADMIN_PASS;
-  document.getElementById("showPasscode2").innerText=ADMIN_PASS;
   let saved=localStorage.getItem("mshindi_user");
   if(saved){
     let u=JSON.parse(saved);
@@ -202,7 +200,7 @@ window.onload=function(){
     updateBal();
   }
   let p=localStorage.getItem("mshindi_preds");
-  if(p){preds=JSON.parse(p); updatePredict();}
+  if(p){preds=JSON.parse(p);}
   let g=localStorage.getItem("mshindi_paylink");
   if(g){PAY_LINK=g; document.getElementById("gwLink").value=g;}
   let s=localStorage.getItem("mshindi_settings");
@@ -286,19 +284,16 @@ function updateBal(){
   localStorage.setItem("mshindi_bonus",bonus.toString());
   localStorage.setItem("mshindi_settings",JSON.stringify({minDep:minDep,minBet:minBet,minWith:minWith,regBonus:regBonus}));
 }
-function updatePredict(){
-  document.getElementById("predictTxt").innerText=preds[0]+"x • "+preds[1]+"x • "+preds[2]+"x";
-}
 function changeBet(num, delta){
   let inp=document.getElementById("bet"+num);
   let v=parseFloat(inp.value||100)+delta;
   if(v<100) v=100;
   inp.value=v;
-  document.getElementById("stake"+num+"Win").innerText="TZS "+v.toLocaleString();
+  document.getElementById("stake"+num+"Win").innerText=v.toLocaleString();
 }
 function setBet(num, amt){
   document.getElementById("bet"+num).value=amt;
-  document.getElementById("stake"+num+"Win").innerText="TZS "+amt.toLocaleString();
+  document.getElementById("stake"+num+"Win").innerText=amt.toLocaleString();
 }
 function quickDep(amt){
   let k=prompt("Weka Pesa - Kiasi: "+amt+" - Min TZS "+minDep, amt);
@@ -316,6 +311,12 @@ function startAutoRound(){
   document.getElementById("plane").style.transform="translate(0,0)";
   document.getElementById("plane").style.left="10px";
   document.getElementById("plane").style.bottom="10px";
+  // RUDISHA BUTTON KUWA WEKA DAU - SIO TOA SASA
+  document.getElementById("btnStake1").innerHTML="WEKA DAU<br><span style='font-size:14px'>TZS <span id='stake1Win'>100</span></span>";
+  document.getElementById("btnStake2").innerHTML="WEKA DAU<br><span style='font-size:14px'>TZS <span id='stake2Win'>100</span></span>";
+  document.getElementById("stake1Status").innerText="Subiri raundi - Weka Dau";
+  document.getElementById("stake2Status").innerText="Subiri raundi - Weka Dau";
+  hasBet1=false; hasBet2=false; bet1Amt=0; bet2Amt=0;
   let waitTimer=setInterval(function(){
     count--;
     if(count>0){ document.getElementById("aviStatus").innerText="⏳ Subiri raundi inayofuata... "+count+" sekunde - Weka Dau sasa!"; }
@@ -324,13 +325,9 @@ function startAutoRound(){
 }
 function runFlight(){
   let crashAt=parseFloat(preds[predIndex]);
-  mult=1.00; playing=true; hasBet1=false; hasBet2=false; bet1Amt=0; bet2Amt=0;
-  let b1=parseFloat(document.getElementById("bet1").value||0);
-  let b2=parseFloat(document.getElementById("bet2").value||0);
-  if(b1>=minBet && b1<=salio+bonus){ bet1Amt=b1; hasBet1=true; document.getElementById("stake1Status").innerText="✅ Dau 1 limewekwa"; }
-  if(b2>=minBet && b2<=salio+bonus){ bet2Amt=b2; hasBet2=true; document.getElementById("stake2Status").innerText="✅ Dau 2 limewekwa"; }
-  document.getElementById("aviStatus").innerText="✈️ Ndege imeruka! Toa kabla ya "+crashAt+"x!";
-  updatePredict();
+  mult=1.00; playing=true;
+  // USIWEKE DAU AUTOMATIC - MTU ABONYEZE WEKA DAU KWANZA
+  document.getElementById("aviStatus").innerText="✈️ Ndege imeruka! Toa kabla haijaanguka!";
   clearInterval(timer);
   let t=0;
   timer=setInterval(()=>{
@@ -343,16 +340,17 @@ function runFlight(){
     let scale=1 - Math.min(mult*0.02,0.3) + Math.sin(t*4)*0.08;
     document.getElementById("mult").innerText=mult.toFixed(2)+"x";
     document.getElementById("plane").style.transform="translate("+x+"px, "+y+"px) rotate("+rot+"deg) scale("+scale.toFixed(2)+")";
+    // NDEGE IKIPANDA, BUTTON INABADILIKA KUWA TOA SASA - KAMA UMESHAWEKA DAU
     if(hasBet1){
       let win1=Math.floor(bet1Amt*mult);
-      document.getElementById("stake1Win").innerText="TZS "+win1.toLocaleString();
-      document.getElementById("btnStake1").innerHTML="💸 TOA SASA<br><span>TZS "+win1.toLocaleString()+"</span>";
+      document.getElementById("stake1Win").innerText=win1.toLocaleString();
+      document.getElementById("btnStake1").innerHTML="💸 TOA SASA<br><span style='font-size:14px'>TZS "+win1.toLocaleString()+"</span>";
       document.getElementById("stake1Status").innerText="🔥 Inaruka - "+mult.toFixed(2)+"x";
     }
     if(hasBet2){
       let win2=Math.floor(bet2Amt*mult);
-      document.getElementById("stake2Win").innerText="TZS "+win2.toLocaleString();
-      document.getElementById("btnStake2").innerHTML="💸 TOA SASA<br><span>TZS "+win2.toLocaleString()+"</span>";
+      document.getElementById("stake2Win").innerText=win2.toLocaleString();
+      document.getElementById("btnStake2").innerHTML="💸 TOA SASA<br><span style='font-size:14px'>TZS "+win2.toLocaleString()+"</span>";
       document.getElementById("stake2Status").innerText="🔥 Inaruka - "+mult.toFixed(2)+"x";
     }
     let auto=parseFloat(document.getElementById("autoCash").value||0);
@@ -368,28 +366,21 @@ function runFlight(){
       if(hasBet2) document.getElementById("stake2Status").innerText="💥 Umepoteza Dau 2";
       addHist(crashAt.toFixed(2)+"x 💥");
       predIndex++; if(predIndex>=3) predIndex=0; roundNum++;
-      document.getElementById("btnStake1").innerHTML="Bet<br><span id='stake1Win'>TZS 100</span>";
-      document.getElementById("btnStake2").innerHTML="Bet<br><span id='stake2Win'>TZS 100</span>";
       setTimeout(startAutoRound,1000);
     }
   },150);
 }
+// WEKA DAU KWANZA, HALAFU TOA SASA NDEGE IKIPANDA
 function placeBet(num){
-  if(waiting){
-    let amt=parseFloat(document.getElementById("bet"+num).value||0);
-    if(amt<minBet){ alert("Minimum Dau ni TZS "+minBet); return; }
-    if(amt>salio+bonus){ alert("Salio haitoshi. Weka Pesa kwanza. Min Deposit TZS "+minDep); return; }
-    document.getElementById("stake"+num+"Status").innerText="✅ Dau "+num+" limewekwa - TZS "+amt+" - Subiri ndege iruke";
-    return;
-  }
-  if(!playing){alert("Subiri raundi inayofuata");return;}
+  let amt=parseFloat(document.getElementById("bet"+num).value||0);
+  if(amt<minBet){ alert("Minimum Dau ni TZS "+minBet); return; }
+  if(amt>salio+bonus){ alert("Salio haitoshi. Weka Pesa kwanza. Min Deposit TZS "+minDep); return; }
+  // Kama tayari umeshaweka Dau, hii ni CASH OUT - TOA SASA
   if(num==1 && hasBet1){ cashoutStake(1); return; }
   if(num==2 && hasBet2){ cashoutStake(2); return; }
-  let amt=parseFloat(document.getElementById("bet"+num).value||0);
-  if(amt<minBet){alert("Minimum Dau ni TZS "+minBet);return;}
-  if(amt>salio+bonus){alert("Salio haitoshi. Weka Pesa kwanza.");return;}
-  if(num==1){ bet1Amt=amt; hasBet1=true; document.getElementById("stake1Box").classList.add("live"); document.getElementById("stake1Status").innerText="✅ Dau 1 limewekwa - TZS "+amt; }
-  else { bet2Amt=amt; hasBet2=true; document.getElementById("stake2Box").classList.add("live"); document.getElementById("stake2Status").innerText="✅ Dau 2 limewekwa - TZS "+amt; }
+  // WEKA DAU - BUTTON INABADILIKA KUWA TOA SASA
+  if(num==1){ bet1Amt=amt; hasBet1=true; document.getElementById("stake1Box").classList.add("live"); document.getElementById("stake1Status").innerText="✅ Dau 1 limewekwa - TZS "+amt+" - Subiri ndege ipande, halafu TOA"; document.getElementById("btnStake1").innerHTML="💸 TOA SASA<br><span style='font-size:14px'>TZS "+amt+"</span>"; }
+  else { bet2Amt=amt; hasBet2=true; document.getElementById("stake2Box").classList.add("live"); document.getElementById("stake2Status").innerText="✅ Dau 2 limewekwa - TZS "+amt+" - Subiri ndege ipande, halafu TOA"; document.getElementById("btnStake2").innerHTML="💸 TOA SASA<br><span style='font-size:14px'>TZS "+amt+"</span>"; }
 }
 function cashoutStake(num){
   if(num==1 && !hasBet1) return;
@@ -397,8 +388,8 @@ function cashoutStake(num){
   let amt=num==1?bet1Amt:bet2Amt;
   let win=Math.floor(amt*mult);
   salio+=win; updateBal();
-  if(num==1){ hasBet1=false; document.getElementById("stake1Status").innerText="🎉 Umetoa Dau 1 - TZS "+win.toLocaleString(); document.getElementById("btnStake1").innerHTML="Bet<br><span>TZS 100</span>"; document.getElementById("stake1Box").classList.remove("live"); }
-  else { hasBet2=false; document.getElementById("stake2Status").innerText="🎉 Umetoa Dau 2 - TZS "+win.toLocaleString(); document.getElementById("btnStake2").innerHTML="Bet<br><span>TZS 100</span>"; document.getElementById("stake2Box").classList.remove("live"); }
+  if(num==1){ hasBet1=false; document.getElementById("stake1Status").innerText="🎉 Umetoa Dau 1 - TZS "+win.toLocaleString(); document.getElementById("btnStake1").innerHTML="WEKA DAU<br><span style='font-size:14px'>TZS 100</span>"; document.getElementById("stake1Box").classList.remove("live"); }
+  else { hasBet2=false; document.getElementById("stake2Status").innerText="🎉 Umetoa Dau 2 - TZS "+win.toLocaleString(); document.getElementById("btnStake2").innerHTML="WEKA DAU<br><span style='font-size:14px'>TZS 100</span>"; document.getElementById("stake2Box").classList.remove("live"); }
   document.getElementById("aviStatus").innerText="🎉 Umetoa Dau "+num+" kwa "+mult.toFixed(2)+"x! Umepata TZS "+win.toLocaleString();
   addHist(mult.toFixed(2)+"x ✅ Dau "+num);
 }
@@ -439,15 +430,13 @@ function changePasscode(){
   if(n1!==n2){ msg.style.color="#ef4444"; msg.innerText="❌ PASSCODE HAZIFANANI!"; alert("❌ PASSCODE HAZIFANANI!"); return; }
   ADMIN_PASS=n1;
   localStorage.setItem("mshindi_admin_pass",n1);
-  document.getElementById("showPasscode").innerText=n1;
-  document.getElementById("showPasscode2").innerText=n1;
-  msg.style.color="#22c55e"; msg.innerText="✅ Passcode imebadilishwa! Passcode mpya ni: "+n1;
-  alert("✅ Passcode imebadilishwa! Passcode mpya ni: "+n1);
+  msg.style.color="#22c55e"; msg.innerText="✅ Passcode imebadilishwa!";
+  alert("✅ Passcode imebadilishwa! Usisahau passcode yako mpya!");
 }
 function savePredict(){
   preds=[document.getElementById("pred1").value,document.getElementById("pred2").value,document.getElementById("pred3").value];
   localStorage.setItem("mshindi_preds",JSON.stringify(preds));
-  predIndex=0; updatePredict();
+  predIndex=0;
   document.getElementById("predMsg").innerText="✅ ACTIVE! Raundi itaanguka kwa "+preds[0]+"x, halafu "+preds[1]+"x, halafu "+preds[2]+"x";
 }
 function saveSettings(){
@@ -469,4 +458,4 @@ function saveGateway(){
 }
 </script>
 </body>
-  </html>
+</html>
