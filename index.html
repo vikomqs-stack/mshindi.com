@@ -112,6 +112,14 @@
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 10px; margin-top: 8px; font-size: 0.78rem; color: #d1d5db;
     }
+    .payment-number-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin: 8px 0 12px;
+    }
+    .payment-number-label { margin: 0 0 6px; color: var(--text); font-weight: 700; }
+    .payment-number { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em; }
+    .payment-instructions { margin: 8px 0 0; color: #d1d5db; font-size: 0.82rem; line-height: 1.45; }
+    .copy-feedback { min-height: 1.2em; margin: 6px 0 0; color: #4ade80; font-size: 0.78rem; }
     hr.divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
   </style>
 </head>
@@ -189,6 +197,15 @@
       <div class="modal-head">
         <h3>Weka Pesa</h3>
         <button onclick="closeModal('depositModal')">✕</button>
+      </div>
+      <div class="payment-number-box">
+        <p class="payment-number-label">Namba ya Malipo (Tanzania Mobile Money)</p>
+        <div class="payment-number" id="paymentNumber">0691774435</div>
+        <div class="row">
+          <button class="green" style="flex:1" onclick="copyPaymentNumber()">Copy Payment Number</button>
+        </div>
+        <p class="payment-instructions">Tuma pesa kwa namba hii ukitumia mtandao wako unaopendelea wa mobile money unaoungwa mkono Tanzania: Tigo Pesa, M-Pesa, Airtel Money, au HaloPesa.</p>
+        <p class="copy-feedback" id="copyPaymentFeedback" aria-live="polite"></p>
       </div>
       <label>1. Chagua Mtandao wa Simu</label>
       <select id="depositNetwork" onchange="updatePhonePlaceholder('deposit')">
@@ -315,6 +332,30 @@
 
     function openModal(id){ document.getElementById(id).classList.add("open"); }
     function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+
+    async function copyPaymentNumber(){
+      let number = document.getElementById("paymentNumber").textContent.trim();
+      let feedback = document.getElementById("copyPaymentFeedback");
+      try {
+        if(navigator.clipboard && window.isSecureContext){
+          await navigator.clipboard.writeText(number);
+        } else {
+          let input = document.createElement("textarea");
+          input.value = number;
+          input.setAttribute("readonly", "");
+          input.style.position = "fixed";
+          input.style.opacity = "0";
+          document.body.appendChild(input);
+          input.select();
+          let copied = document.execCommand("copy");
+          document.body.removeChild(input);
+          if(!copied) throw new Error("Copy command failed");
+        }
+        feedback.textContent = "Namba imenakiliwa.";
+      } catch(error) {
+        feedback.textContent = "Imeshindikana kunakili. Tafadhali nakili namba iliyoonyeshwa hapo juu.";
+      }
+    }
 
     function updatePhonePlaceholder(type){
       let sel = document.getElementById(type === "deposit" ? "depositNetwork" : "withdrawNetwork");
