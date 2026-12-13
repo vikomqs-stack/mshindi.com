@@ -120,7 +120,39 @@
     .payment-number { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em; }
     .payment-instructions { margin: 8px 0 0; color: #d1d5db; font-size: 0.82rem; line-height: 1.45; }
     .copy-feedback { min-height: 1.2em; margin: 6px 0 0; color: #4ade80; font-size: 0.78rem; }
+    .limit-summary {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.15), rgba(37, 99, 235, 0.12));
+      border: 1px solid rgba(251, 113, 133, 0.32); border-radius: 12px;
+      padding: 12px; margin: 10px 0 14px;
+    }
+    .limit-summary h4 { margin: 0 0 9px; font-size: 0.9rem; }
+    .limit-list { display: grid; gap: 7px; }
+    .limit-item {
+      display: flex; justify-content: space-between; gap: 10px; align-items: center;
+      background: rgba(9, 13, 20, 0.42); border-radius: 8px; padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+    .limit-item strong { color: #fda4af; white-space: nowrap; }
+    .amount-warning {
+      margin: 7px 0 0; padding: 9px 11px; border-radius: 8px;
+      color: #ffedd5; background: rgba(217, 119, 6, 0.17);
+      border: 1px solid rgba(251, 191, 36, 0.45); font-size: 0.8rem; line-height: 1.4;
+    }
+    .amount-warning[hidden] { display: none; }
+    .stake-limit-note {
+      margin: 0 0 10px; padding: 9px 12px; border-radius: 9px;
+      color: #dbeafe; background: rgba(37, 99, 235, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.3); font-size: 0.82rem;
+    }
     hr.divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+    @media (max-width: 520px) {
+      header { align-items: flex-start; }
+      .header-actions { width: 100%; }
+      .header-actions button { padding: 9px 10px; }
+      .modal-backdrop { padding: 8px; align-items: flex-end; }
+      .modal { max-height: 92vh; padding: 15px; border-radius: 14px 14px 10px 10px; }
+      .limit-item { font-size: 0.78rem; }
+    }
   </style>
 </head>
 <body>
@@ -154,6 +186,7 @@
       </div>
     </div>
 
+    <p class="stake-limit-note">Dau la chini kabisa: <strong data-limit="stake"></strong> TZS. Kiasi cha chini ya hapo hakitakubaliwa.</p>
     <div class="stakers-grid" id="stakersContainer"></div>
   </div>
 
@@ -198,6 +231,14 @@
         <h3>Weka Pesa</h3>
         <button onclick="closeModal('depositModal')">✕</button>
       </div>
+      <div class="limit-summary" aria-label="Viwango vya chini vya miamala">
+        <h4>Viwango vya chini vya miamala</h4>
+        <div class="limit-list">
+          <div class="limit-item"><span>Kuweka pesa</span><strong data-limit="deposit"></strong></div>
+          <div class="limit-item"><span>Dau</span><strong data-limit="stake"></strong></div>
+          <div class="limit-item"><span>Kutoa pesa</span><strong data-limit="withdraw"></strong></div>
+        </div>
+      </div>
       <div class="payment-number-box">
         <p class="payment-number-label">Namba ya Malipo (Tanzania Mobile Money)</p>
         <div class="payment-number" id="paymentNumber">0691774435</div>
@@ -217,7 +258,8 @@
       <label>2. Andika Namba ya Simu</label>
       <input id="depositPhone" type="tel" inputmode="numeric" placeholder="Mfano: 0712345678 (Tigo Pesa)" />
       <label>3. Kiasi cha Kuweka</label>
-      <input id="depositAmount" type="number" min="1" step="1" placeholder="Weka kiasi cha pesa" />
+      <input id="depositAmount" type="number" min="10000" step="1" inputmode="numeric" aria-describedby="depositAmountWarning" oninput="updateAmountWarning('deposit')" placeholder="Weka kiasi cha pesa" />
+      <div id="depositAmountWarning" class="amount-warning" role="status" aria-live="polite" hidden></div>
       <div id="depositGatewayInfo" class="gateway-box" style="display:none;"></div>
       <div class="row">
         <button class="green" style="flex:1" onclick="processTransaction('deposit')">Thibitisha Kuweka Pesa</button>
@@ -233,6 +275,14 @@
         <h3>Toa Pesa</h3>
         <button onclick="closeModal('withdrawModal')">✕</button>
       </div>
+      <div class="limit-summary" aria-label="Viwango vya chini vya miamala">
+        <h4>Viwango vya chini vya miamala</h4>
+        <div class="limit-list">
+          <div class="limit-item"><span>Kuweka pesa</span><strong data-limit="deposit"></strong></div>
+          <div class="limit-item"><span>Dau</span><strong data-limit="stake"></strong></div>
+          <div class="limit-item"><span>Kutoa pesa</span><strong data-limit="withdraw"></strong></div>
+        </div>
+      </div>
       <label>1. Chagua Mtandao wa Simu</label>
       <select id="withdrawNetwork" onchange="updatePhonePlaceholder('withdraw')">
         <option value="Tigo Pesa">Tigo Pesa</option>
@@ -243,7 +293,8 @@
       <label>2. Andika Namba ya Simu</label>
       <input id="withdrawPhone" type="tel" inputmode="numeric" placeholder="Mfano: 0712345678 (Tigo Pesa)" />
       <label>3. Kiasi cha Kutoa</label>
-      <input id="withdrawAmount" type="number" min="1" step="1" placeholder="Weka kiasi cha kutoa" />
+      <input id="withdrawAmount" type="number" min="20000" step="1" inputmode="numeric" aria-describedby="withdrawAmountWarning" oninput="updateAmountWarning('withdraw')" placeholder="Weka kiasi cha kutoa" />
+      <div id="withdrawAmountWarning" class="amount-warning" role="status" aria-live="polite" hidden></div>
       <div class="row">
         <button class="amber" style="flex:1" onclick="processTransaction('withdraw')">Thibitisha Kutoa Pesa</button>
       </div>
@@ -292,6 +343,19 @@
 
       <hr class="divider" />
 
+      <h4 style="margin:0 0 6px;">Viwango vya Chini vya Miamala (TZS)</h4>
+      <label>Kiasi cha chini cha kuweka pesa</label>
+      <input id="cfgMinDeposit" type="number" min="1" step="1" inputmode="numeric" />
+      <label>Kiasi cha chini cha dau</label>
+      <input id="cfgMinStake" type="number" min="1" step="1" inputmode="numeric" />
+      <label>Kiasi cha chini cha kutoa pesa</label>
+      <input id="cfgMinWithdrawal" type="number" min="1" step="1" inputmode="numeric" />
+      <div class="row">
+        <button class="blue" style="flex:1" onclick="saveTransactionLimits()">Hifadhi Viwango</button>
+      </div>
+
+      <hr class="divider" />
+
       <h4 style="margin:0 0 6px;">Toa Bonasi kwa Mteja</h4>
       <label>Namba ya Simu ya Mteja</label>
       <input id="bonusCustomerInput" type="tel" inputmode="numeric" placeholder="Mfano: 0712345678" />
@@ -310,9 +374,22 @@
     </div>
   </div>
     <script>
+    const DEFAULT_TRANSACTION_LIMITS = { deposit: 10000, stake: 5000, withdraw: 20000 };
+    const TRANSACTION_LIMITS_STORAGE_KEY = "mshindi_transaction_limits";
+
+    function loadTransactionLimits(){
+      const saved = JSON.parse(localStorage.getItem(TRANSACTION_LIMITS_STORAGE_KEY) || "null");
+      if(!saved || typeof saved !== "object") return {...DEFAULT_TRANSACTION_LIMITS};
+      return Object.fromEntries(Object.entries(DEFAULT_TRANSACTION_LIMITS).map(([key, fallback]) => {
+        const value = Number(saved[key]);
+        return [key, Number.isFinite(value) && value >= 1 ? value : fallback];
+      }));
+    }
+
     let state = {
       balance: 0,
-      currency: "KES",
+      currency: "TZS",
+      transactionLimits: loadTransactionLimits(),
       history: [1.06, 1.06, 1.00, 3.65, 2.53, 1.03],
       phase: "countdown",
       countdown: 4.0,
@@ -320,8 +397,8 @@
       targetCrash: 1.50,
       upcomingThree: [1.50, 2.30, 5.00],
       stakers: [
-        { label: "Dau 1", amount: 100, autoCashout: 2.00, status: "idle", payout: 0 },
-        { label: "Dau 2", amount: 100, autoCashout: 2.00, status: "idle", payout: 0 }
+        { label: "Dau 1", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0 },
+        { label: "Dau 2", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0 }
       ],
       deposits: [],
       withdrawals: [],
@@ -332,6 +409,63 @@
 
     function openModal(id){ document.getElementById(id).classList.add("open"); }
     function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+    function formatAmount(amount){ return Number(amount).toLocaleString("en-US"); }
+
+    function renderTransactionLimits(){
+      document.querySelectorAll("[data-limit]").forEach(el => {
+        el.textContent = formatAmount(state.transactionLimits[el.dataset.limit]) + " TZS";
+      });
+      document.getElementById("depositAmount").min = state.transactionLimits.deposit;
+      document.getElementById("withdrawAmount").min = state.transactionLimits.withdraw;
+      updateAmountWarning("deposit");
+      updateAmountWarning("withdraw");
+    }
+
+    function updateAmountWarning(type){
+      const input = document.getElementById(type === "deposit" ? "depositAmount" : "withdrawAmount");
+      const warning = document.getElementById(type === "deposit" ? "depositAmountWarning" : "withdrawAmountWarning");
+      const limit = state.transactionLimits[type];
+      const amount = input.value === "" ? NaN : Number(input.value);
+      const belowMinimum = Number.isFinite(amount) && amount < limit;
+      warning.hidden = !belowMinimum;
+      warning.textContent = belowMinimum
+        ? `⚠️ Kiasi cha chini cha ${type === "deposit" ? "kuweka" : "kutoa"} pesa ni ${formatAmount(limit)} TZS. Tafadhali ongeza kiasi chako.`
+        : "";
+      input.setAttribute("aria-invalid", belowMinimum ? "true" : "false");
+    }
+
+    function updateStakerAmount(idx, value){
+      state.stakers[idx].amount = value === "" ? NaN : Number(value);
+      const warning = document.getElementById("stakeAmountWarning-" + idx);
+      const amount = state.stakers[idx].amount;
+      const belowMinimum = !Number.isFinite(amount) || amount < state.transactionLimits.stake;
+      warning.hidden = !belowMinimum;
+      warning.textContent = belowMinimum
+        ? `⚠️ Kiasi cha chini cha dau ni ${formatAmount(state.transactionLimits.stake)} TZS.`
+        : "";
+    }
+
+    function saveTransactionLimits(){
+      const limits = {
+        deposit: Number(document.getElementById("cfgMinDeposit").value),
+        stake: Number(document.getElementById("cfgMinStake").value),
+        withdraw: Number(document.getElementById("cfgMinWithdrawal").value)
+      };
+      if(Object.values(limits).some(value => !Number.isFinite(value) || value < 1)){
+        return alert("Weka viwango halali vya chini (zaidi ya sifuri) kwa miamala yote.");
+      }
+      state.transactionLimits = limits;
+      localStorage.setItem(TRANSACTION_LIMITS_STORAGE_KEY, JSON.stringify(limits));
+      renderTransactionLimits();
+      renderStakers();
+      alert("✅ Viwango vya chini vimehifadhiwa kwenye kivinjari hiki.");
+    }
+
+    function loadTransactionLimitsIntoAdmin(){
+      document.getElementById("cfgMinDeposit").value = state.transactionLimits.deposit;
+      document.getElementById("cfgMinStake").value = state.transactionLimits.stake;
+      document.getElementById("cfgMinWithdrawal").value = state.transactionLimits.withdraw;
+    }
 
     async function copyPaymentNumber(){
       let number = document.getElementById("paymentNumber").textContent.trim();
@@ -393,7 +527,7 @@
       if(box && state.gatewayUrl){ box.style.display="block"; box.innerText = "Gateway: " + state.gatewayUrl; }
     }
     function savePaymentSettings(){
-      state.currency = document.getElementById("cfgCurrency").value || "KES";
+      state.currency = document.getElementById("cfgCurrency").value || "TZS";
       state.gatewayUrl = document.getElementById("cfgGatewayUrl").value;
       state.gatewayKey = document.getElementById("cfgGatewayKey").value;
       renderBalance(); refreshGatewayInfo(); alert("✅ Mipangilio ya Malipo imehifadhiwa!");
@@ -403,7 +537,7 @@
       let amt = parseFloat(document.getElementById("bonusAmountInput").value||0);
       if(!ph || !amt) return alert("Weka namba na kiasi");
       if(state.currentUser && state.currentUser.phone === ph.replace(/[\s\+]/g,"")){ state.balance += amt; renderBalance(); }
-      alert("✅ Bonasi KES "+amt+" imetumwa kwa "+ph);
+      alert("✅ Bonasi TZS "+amt+" imetumwa kwa "+ph);
     }
 
     function handleAuth(mode){
@@ -421,7 +555,7 @@
         state.balance = 500;
         localStorage.setItem("mshindi_current", phone);
         closeModal("registerModal"); updateAuthUI(); renderBalance();
-        alert("Hongera! Bonus KES 500! Karibu MSHINDI.COM");
+        alert("Hongera! Bonus TZS 500! Karibu MSHINDI.COM");
       } else {
         if(!users[phone]) return alert("Akaunti haikupatikana: "+phone+". Jisajili kwanza.");
         if(users[phone].pass !== pass) return alert("Password sio sahihi! Jaribu tena au jisajili upya.");
@@ -448,13 +582,17 @@
       let net = document.getElementById(type==="deposit" ? "depositNetwork" : "withdrawNetwork").value;
       let phone = document.getElementById(type==="deposit" ? "depositPhone" : "withdrawPhone").value;
       let amt = parseFloat(document.getElementById(type==="deposit" ? "depositAmount" : "withdrawAmount").value||0);
+      const minimum = state.transactionLimits[type];
+      if(!Number.isFinite(amt) || amt < minimum){
+        updateAmountWarning(type);
+        return alert(`Kiasi cha chini cha ${type==="deposit" ? "kuweka" : "kutoa"} pesa ni ${formatAmount(minimum)} TZS.`);
+      }
       if(!phone || phone.length < 10) return alert("Weka namba sahihi");
-      if(!amt || amt < 1) return alert("Weka kiasi sahihi");
       if(type==="deposit"){
         if(state.gatewayUrl){
           window.open(state.gatewayUrl, "_blank");
         }
-        alert("✅ Umetumwa kwenye ukurasa wa malipo.\n\n1. Lipa KES "+amt+" kupitia "+net+"\n2. Baada ya kulipa, tuma Screenshot ya SMS ya M-Pesa kwa Admin\n3. Admin atakwongezea Salio baada ya kuona umelipa kweli.");
+        alert("✅ Umetumwa kwenye ukurasa wa malipo.\n\n1. Lipa TZS "+amt+" kupitia "+net+"\n2. Baada ya kulipa, tuma Screenshot ya SMS ya M-Pesa kwa Admin\n3. Admin atakwongezea Salio baada ya kuona umelipa kweli.");
         closeModal("depositModal");
         return;
       } else {
@@ -462,7 +600,7 @@
         state.balance -= amt;
         state.withdrawals.push({network: net, phone: phone, amount: amt});
         renderBalance(); renderWithdrawalsList(); closeModal("withdrawModal");
-        alert("✅ Ombi la kutoa KES "+amt+" kupitia "+net+" limetumwa. Utapokea hivi karibuni.");
+        alert("✅ Ombi la kutoa TZS "+amt+" kupitia "+net+" limetumwa. Utapokea hivi karibuni.");
       }
     }
 
@@ -473,7 +611,7 @@
     });
     function verifySecretPasscode(){
       if(document.getElementById("secretPasscodeInput").value === "979254"){
-        closeModal("passcodeModal"); openModal("adminModal"); renderNextThreeMultipliers(); renderDepositsList();
+        closeModal("passcodeModal"); openModal("adminModal"); renderNextThreeMultipliers(); renderDepositsList(); loadTransactionLimitsIntoAdmin();
       } else alert("Passcode sio sahihi!");
     }
       function renderBalance() {
@@ -503,8 +641,9 @@
               </span>
             </div>
             <label>Kiasi cha Dau (${state.currency})</label>
-            <input type="number" min="1" value="${s.amount}" ${s.status !== "idle" ? "disabled" : ""}
-              onchange="state.stakers[${idx}].amount = Math.max(1, parseFloat(this.value) || 1)" />
+            <input type="number" min="${state.transactionLimits.stake}" step="1" value="${Number.isFinite(s.amount) ? s.amount : ""}" ${s.status !== "idle" ? "disabled" : ""}
+              oninput="updateStakerAmount(${idx}, this.value)" aria-describedby="stakeAmountWarning-${idx}" />
+            <div id="stakeAmountWarning-${idx}" class="amount-warning" role="status" aria-live="polite" ${Number.isFinite(s.amount) && s.amount >= state.transactionLimits.stake ? "hidden" : ""}>${Number.isFinite(s.amount) && s.amount >= state.transactionLimits.stake ? "" : `⚠️ Kiasi cha chini cha dau ni ${formatAmount(state.transactionLimits.stake)} TZS.`}</div>
             <label>Chomoa Kiotomatiki (Auto Cash Out x)</label>
             <input type="number" min="1.05" step="0.05" value="${s.autoCashout}" ${s.status !== "idle" ? "disabled" : ""}
               onchange="state.stakers[${idx}].autoCashout = Math.max(1.05, parseFloat(this.value) || 1.5)" />
@@ -525,6 +664,9 @@
     function placeStakerBet(idx) {
       const s = state.stakers[idx];
       if (state.phase !== "countdown" || s.status !== "idle") return;
+      if (!Number.isFinite(s.amount) || s.amount < state.transactionLimits.stake) {
+        return alert(`Kiasi cha chini cha dau ni ${formatAmount(state.transactionLimits.stake)} TZS. Tafadhali rekebisha kiasi chako.`);
+      }
       if (s.amount > state.balance) return alert("Salio halitoshi. Weka pesa au subiri bonasi ya Admin.");
       state.balance -= s.amount;
       s.status = "betting";
@@ -668,6 +810,7 @@
     renderWithdrawalsList();
     renderNextThreeMultipliers();
     refreshGatewayInfo();
+    renderTransactionLimits();
     drawUnpredictableStage(0, false);
   </script>
 </body>
