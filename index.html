@@ -365,12 +365,11 @@
       <label>Sarafu</label>
       <input id="cfgCurrency" type="text" value="TZS" />
       <label>Kiungo cha Malipo (Payment Link / Webhook URL)</label>
-      <input id="cfgGatewayUrl" type="text" placeholder="https://malipo.mfano.co.tz/pay" />
-      <label>Ufunguo wa Malipo (API / Webhook Key)</label>
-      <input id="cfgGatewayKey" type="text" placeholder="ufunguo_wa_malipo_..." />
+      <input id="cfgGatewayUrl" type="url" placeholder="https://mshindi-com.onrender.com/api/webhooks/optimapay" />
       <div class="row">
         <button class="amber" style="flex:1" onclick="savePaymentSettings()">Hifadhi Mipangilio ya Malipo</button>
       </div>
+      <p id="paymentSettingsMessage" class="payment-status" role="status" aria-live="polite" hidden></p>
 
       <hr class="divider" />
 
@@ -407,6 +406,8 @@
     <script>
     const DEFAULT_TRANSACTION_LIMITS = { deposit: 10000, stake: 5000, withdraw: 20000 };
     const TRANSACTION_LIMITS_STORAGE_KEY = "mshindi_transaction_limits";
+    const PAYMENT_CONFIG_STORAGE_KEY = "mshindi_payment_config";
+    const DEFAULT_PAYMENT_WEBHOOK_URL = "https://mshindi-com.onrender.com/api/webhooks/optimapay";
 
     function loadTransactionLimits(){
       const saved = JSON.parse(localStorage.getItem(TRANSACTION_LIMITS_STORAGE_KEY) || "null");
@@ -438,8 +439,7 @@
       withdrawals: [],
       bets: [],
       currentUser: null,
-      gatewayUrl: "",
-      gatewayKey: ""
+      gatewayUrl: DEFAULT_PAYMENT_WEBHOOK_URL
     };
 
     function openModal(id){ document.getElementById(id).classList.add("open"); }
@@ -447,6 +447,30 @@
     function formatAmount(amount){ return Number(amount).toLocaleString("en-US"); }
     function userBalanceStorageKey(phone){ return `mshindi_balance_${phone}`; }
     function userBetsStorageKey(phone){ return `mshindi_bets_${phone}`; }
+
+    function loadPaymentSettings(){
+      let config = null;
+      try {
+        config = JSON.parse(localStorage.getItem(PAYMENT_CONFIG_STORAGE_KEY) || "null");
+      } catch(error) {
+        console.error("Unable to read saved payment settings:", error);
+      }
+
+      if(config && typeof config === "object" && !Array.isArray(config)){
+        if(typeof config.currency === "string" && config.currency.trim()){
+          state.currency = config.currency.trim();
+        }
+        if(typeof config.gatewayUrl === "string" && config.gatewayUrl.trim()){
+          state.gatewayUrl = config.gatewayUrl.trim();
+        }
+        localStorage.setItem(PAYMENT_CONFIG_STORAGE_KEY, JSON.stringify({
+          currency: state.currency,
+          gatewayUrl: state.gatewayUrl
+        }));
+      }
+      document.getElementById("cfgCurrency").value = state.currency;
+      document.getElementById("cfgGatewayUrl").value = state.gatewayUrl;
+    }
 
     function persistUserBalance(){
       if(state.currentUser){
@@ -727,11 +751,23 @@
       if(box && state.gatewayUrl){ box.style.display="block"; box.innerText = "Gateway: " + state.gatewayUrl; }
     }
     function savePaymentSettings(){
-      state.currency = document.getElementById("cfgCurrency").value || "TZS";
-      state.gatewayUrl = document.getElementById("cfgGatewayUrl").value;
-      state.gatewayKey = document.getElementById("cfgGatewayKey").value;
-      renderBalance(); refreshGatewayInfo(); alert("✅ Mipangilio ya Malipo imehifadhiwa!");
+      state.currency = document.getElementById("cfgCurrency").value.trim() || "TZS";
+      state.gatewayUrl = document.getElementById("cfgGatewayUrl").value.trim() || DEFAULT_PAYMENT_WEBHOOK_URL;
+      localStorage.setItem(PAYMENT_CONFIG_STORAGE_KEY, JSON.stringify({
+        currency: state.currency,
+        gatewayUrl: state.gatewayUrl
+      }));
+      document.getElementById("cfgCurrency").value = state.currency;
+      document.getElementById("cfgGatewayUrl").value = state.gatewayUrl;
+      renderBalance();
+      refreshGatewayInfo();
+      const message = document.getElementById("paymentSettingsMessage");
+      message.textContent = "Mipangilio imehifadhiwa";
+      message.hidden = false;
+      clearTimeout(paymentSettingsMessageTimer);
+      paymentSettingsMessageTimer = setTimeout(() => { message.hidden = true; }, 2500);
     }
+    let paymentSettingsMessageTimer = null;
     function giveCustomerBonus(){
       let ph = document.getElementById("bonusCustomerInput").value;
       let amt = parseFloat(document.getElementById("bonusAmountInput").value||0);
@@ -1207,6 +1243,7 @@
 
     refreshCurrentSignal();
     setInterval(refreshCurrentSignal, 2000);
+    loadPaymentSettings();
     restoreUserSession();
     updateAuthUI();
     updatePhonePlaceholder("deposit");
