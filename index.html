@@ -120,6 +120,10 @@
     .payment-number { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em; }
     .payment-instructions { margin: 8px 0 0; color: #d1d5db; font-size: 0.82rem; line-height: 1.45; }
     .copy-feedback { min-height: 1.2em; margin: 6px 0 0; color: #4ade80; font-size: 0.78rem; }
+    .payment-status { margin: 10px 0 0; font-size: 0.88rem; font-weight: 700; }
+    .payment-status[data-status="pending"] { color: #fbbf24; }
+    .payment-status[data-status="success"] { color: #4ade80; }
+    .payment-status[data-status="error"] { color: #f87171; }
     .limit-summary {
       background: linear-gradient(135deg, rgba(225, 29, 72, 0.15), rgba(37, 99, 235, 0.12));
       border: 1px solid rgba(251, 113, 133, 0.32); border-radius: 12px;
@@ -239,31 +243,29 @@
           <div class="limit-item"><span>Kutoa pesa</span><strong data-limit="withdraw"></strong></div>
         </div>
       </div>
-      <div class="payment-number-box">
+      <div class="payment-number-box" id="manualPaymentInstructions" hidden>
         <p class="payment-number-label">Namba ya Malipo (Tanzania Mobile Money)</p>
         <div class="payment-number" id="paymentNumber">0691774435</div>
         <div class="row">
           <button class="green" style="flex:1" onclick="copyPaymentNumber()">Copy Payment Number</button>
         </div>
-        <p class="payment-instructions">Tuma pesa kwa namba hii ukitumia mtandao wako unaopendelea wa mobile money unaoungwa mkono Tanzania: Tigo Pesa, M-Pesa, Airtel Money, au HaloPesa.</p>
+        <p class="payment-instructions">Tuma TZS 20,000 kupitia Tigo Pesa kwa namba hii, kisha tuma picha ya SMS ya malipo kwa Admin.</p>
         <p class="copy-feedback" id="copyPaymentFeedback" aria-live="polite"></p>
       </div>
       <label>1. Chagua Mtandao wa Simu</label>
-      <select id="depositNetwork" onchange="updatePhonePlaceholder('deposit')">
+      <select id="depositNetwork" disabled>
         <option value="Tigo Pesa">Tigo Pesa</option>
-        <option value="M-Pesa (Vodacom)">M-Pesa (Vodacom)</option>
-        <option value="Airtel Money">Airtel Money</option>
-        <option value="HaloPesa">HaloPesa</option>
       </select>
       <label>2. Andika Namba ya Simu</label>
       <input id="depositPhone" type="tel" inputmode="numeric" placeholder="Mfano: 0712345678 (Tigo Pesa)" />
-      <label>3. Kiasi cha Kuweka</label>
-      <input id="depositAmount" type="number" min="10000" step="1" inputmode="numeric" aria-describedby="depositAmountWarning" oninput="updateAmountWarning('deposit')" placeholder="Weka kiasi cha pesa" />
+      <label>3. Kiasi cha Kuweka (TZS 20,000)</label>
+      <input id="depositAmount" type="number" min="10000" step="1" inputmode="numeric" value="20000" readonly aria-describedby="depositAmountWarning" oninput="updateAmountWarning('deposit')" placeholder="Weka kiasi cha pesa" />
       <div id="depositAmountWarning" class="amount-warning" role="status" aria-live="polite" hidden></div>
       <div id="depositGatewayInfo" class="gateway-box" style="display:none;"></div>
       <div class="row">
-        <button class="green" style="flex:1" onclick="processTransaction('deposit')">Thibitisha Kuweka Pesa</button>
+        <button class="green" id="depositButton" style="flex:1" onclick="processTransaction('deposit')">Thibitisha Kuweka Pesa</button>
       </div>
+      <p class="payment-status" id="depositPaymentStatus" role="status" aria-live="polite" hidden></p>
       <div class="tx-list" id="depositHistoryList"></div>
     </div>
   </div>
@@ -578,22 +580,93 @@
     }
 
     // ===== IMEWEKWA JUU - PESA HAIJIINGIZI YENYEWE TENA =====
-    function processTransaction(type){
+    function setDepositPaymentStatus(status, message){
+      const statusElement = document.getElementById("depositPaymentStatus");
+      statusElement.dataset.status = status;
+      statusElement.textContent = message;
+      statusElement.hidden = false;
+    }
+
+    async function processTransaction(type){
       let net = document.getElementById(type==="deposit" ? "depositNetwork" : "withdrawNetwork").value;
       let phone = document.getElementById(type==="deposit" ? "depositPhone" : "withdrawPhone").value;
       let amt = parseFloat(document.getElementById(type==="deposit" ? "depositAmount" : "withdrawAmount").value||0);
       const minimum = state.transactionLimits[type];
       if(!Number.isFinite(amt) || amt < minimum){
         updateAmountWarning(type);
+        if(type==="deposit"){
+          setDepositPaymentStatus("error", `Kiasi cha malipo cha TZS 20,000 kiko chini ya kiwango cha chini cha ${formatAmount(minimum)} TZS.`);
+          return;
+        }
         return alert(`Kiasi cha chini cha ${type==="deposit" ? "kuweka" : "kutoa"} pesa ni ${formatAmount(minimum)} TZS.`);
       }
-      if(!phone || phone.length < 10) return alert("Weka namba sahihi");
-      if(type==="deposit"){
-        if(state.gatewayUrl){
-          window.open(state.gatewayUrl, "_blank");
+      phone = phone.trim();
+      if(!phone || phone.length < 10){
+        if(type==="deposit"){
+          setDepositPaymentStatus("error", "Weka namba sahihi.");
+          return;
         }
-        alert("✅ Umetumwa kwenye ukurasa wa malipo.\n\n1. Lipa TZS "+amt+" kupitia "+net+"\n2. Baada ya kulipa, tuma Screenshot ya SMS ya M-Pesa kwa Admin\n3. Admin atakwongezea Salio baada ya kuona umelipa kweli.");
-        closeModal("depositModal");
+        return alert("Weka namba sahihi");
+      }
+      if(type==="deposit"){
+        const statusElement = document.getElementById("depositPaymentStatus");
+        const manualInstructions = document.getElementById("manualPaymentInstructions");
+        const button = document.getElementById("depositButton");
+        statusElement.hidden = true;
+        manualInstructions.hidden = true;
+        button.disabled = true;
+        setDepositPaymentStatus("pending", "Ombi la malipo linatumwa...");
+
+        let response;
+        try {
+          response = await fetch("https://mshindi-com.onrender.com/api/payments/initiate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              amount: 20000,
+              currency: "TZS",
+              method: "Tigo Pesa",
+              phone: phone
+            })
+          });
+        } catch {
+          setDepositPaymentStatus("error", "Mtandao haupatikani. Tafadhali tumia maelekezo ya malipo hapa chini.");
+          manualInstructions.hidden = false;
+          button.disabled = false;
+          return;
+        }
+
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          setDepositPaymentStatus("error", "Seva imetuma jibu lisilosomeka. Tafadhali jaribu tena.");
+          button.disabled = false;
+          return;
+        }
+
+        if(!result || typeof result !== "object"){
+          setDepositPaymentStatus("error", "Seva imetuma jibu lisilosomeka. Tafadhali jaribu tena.");
+          button.disabled = false;
+          return;
+        }
+
+        if(!response.ok){
+          const errorMessage = typeof result.error === "string" ? ` ${result.error}` : "";
+          setDepositPaymentStatus("error", `Ombi la malipo limeshindwa.${errorMessage}`);
+          button.disabled = false;
+          return;
+        }
+
+        const paymentStatus = String(result.status || "pending").toLowerCase();
+        if(["success", "successful", "completed", "complete", "paid"].includes(paymentStatus)){
+          setDepositPaymentStatus("success", "Malipo yamefanikiwa.");
+        } else if(["failed", "failure", "error", "cancelled", "canceled"].includes(paymentStatus)){
+          setDepositPaymentStatus("error", "Ombi la malipo limeshindwa. Tafadhali jaribu tena.");
+        } else {
+          setDepositPaymentStatus("pending", "Ombi la malipo limepokelewa na linasubiri kukamilika.");
+        }
+        button.disabled = false;
         return;
       } else {
         if(amt > state.balance) return alert("Salio haitoshi!");
