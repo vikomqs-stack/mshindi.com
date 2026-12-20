@@ -392,12 +392,15 @@
       balance: 0,
       currency: "TZS",
       transactionLimits: loadTransactionLimits(),
-      history: [1.06, 1.06, 1.00, 3.65, 2.53, 1.03],
+      history: [],
       phase: "countdown",
       countdown: 4.0,
       multiplier: 1.00,
       targetCrash: 1.50,
-      upcomingThree: [1.50, 2.30, 5.00],
+      upcomingThree: [],
+      currentSignal: null,
+      signalClockOffsetMs: 0,
+      signalError: false,
       stakers: [
         { label: "Dau 1", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0 },
         { label: "Dau 2", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0 }
@@ -499,19 +502,76 @@
       if(sel && inp) inp.placeholder = "Mfano: 0712345678 (" + sel.value + ")";
     }
 
-    function ensureUpcomingQueue(){
-      while(state.upcomingThree.length < 3){
-        let v = (Math.random() * 4 + 1.05).toFixed(2);
-        state.upcomingThree.push(parseFloat(v));
-      }
-    }
-
     function renderNextThreeMultipliers(){
       let box = document.getElementById("nextThreeMultipliers");
       if(!box) return;
       box.innerHTML = state.upcomingThree.slice(0,3).map((x,i) =>
         `<div class="pred-chip-vert"><span>${i===0 ? "● ACTIVE" : "ROUND +"+i}</span><span>${x.toFixed(2)}x</span></div>`
       ).join("");
+    }
+
+    let signalRequestInProgress = false;
+
+    function applyCurrentSignal(signal, requestStartedAt, responseReceivedAt){
+      const nextRounds = signal?.nextRounds;
+      if(!Number.isSafeInteger(signal?.roundId) ||
+        !Number.isFinite(signal.roundDurationMs) || signal.roundDurationMs <= 0 ||
+        !Number.isFinite(signal.roundStartedAt) ||
+        !Number.isFinite(signal.serverNow) ||
+        !Number.isFinite(signal.activeMultiplier) || signal.activeMultiplier < 1 ||
+        !Array.isArray(nextRounds) || nextRounds.length < 2 ||
+        !nextRounds.slice(0,2).every(multiplier => Number.isFinite(multiplier) && multiplier >= 1)){
+        throw new Error("Signal response has an invalid shape");
+      }
+
+      const previousSignal = state.currentSignal;
+      const currentSignal = {
+        roundId: signal.roundId,
+        roundDurationMs: signal.roundDurationMs,
+        roundStartedAt: signal.roundStartedAt,
+        serverNow: signal.serverNow,
+        activeMultiplier: signal.activeMultiplier,
+        nextRounds: nextRounds.slice(0,2),
+      };
+      if(previousSignal && previousSignal.roundId !== currentSignal.roundId){
+        state.history.unshift(previousSignal.activeMultiplier);
+        state.history = state.history.slice(0,12);
+        state.stakers.forEach(staker => {
+          staker.status = "idle";
+          staker.payout = 0;
+        });
+        renderHistory();
+        renderStakers();
+      }
+
+      state.currentSignal = currentSignal;
+      if(!previousSignal || previousSignal.roundId !== currentSignal.roundId){
+        state.signalClockOffsetMs = signal.serverNow - (requestStartedAt + responseReceivedAt) / 2;
+      }
+      state.signalError = false;
+      state.targetCrash = currentSignal.activeMultiplier;
+      state.upcomingThree = [currentSignal.activeMultiplier, ...currentSignal.nextRounds];
+      renderNextThreeMultipliers();
+    }
+
+    async function refreshCurrentSignal(){
+      if(signalRequestInProgress) return;
+      signalRequestInProgress = true;
+      const requestStartedAt = Date.now();
+      try {
+        const response = await fetch("https://mshindi-com.onrender.com/api/signals/current", { cache: "no-store" });
+        if(!response.ok) throw new Error(`Signal endpoint returned ${response.status}`);
+        const signal = await response.json();
+        applyCurrentSignal(signal, requestStartedAt, Date.now());
+      } catch(error) {
+        console.error("Unable to synchronize current signal:", error);
+        state.signalError = true;
+        if(!state.currentSignal){
+          document.getElementById("statusText").textContent = "Imeshindikana kusawazisha ishara ya mchezo.";
+        }
+      } finally {
+        signalRequestInProgress = false;
+      }
     }
 
     function renderDepositsList(){
@@ -747,8 +807,8 @@
     function renderStakers() {
       const container = document.getElementById("stakersContainer");
       container.innerHTML = state.stakers.map((s, idx) => {
-        const canBet = state.phase === "countdown" && s.status === "idle";
-        const canCash = state.phase === "flying" && s.status === "betting";
+        const canBet = Boolean(state.currentSignal) && state.phase === "countdown" && s.status === "idle";
+        const canCash = Boolean(state.currentSignal) && state.phase === "flying" && s.status === "betting";
         const liveWin = (s.amount * state.multiplier).toFixed(2);
         return `
           <div class="staker-card">
@@ -781,7 +841,7 @@
 
     function placeStakerBet(idx) {
       const s = state.stakers[idx];
-      if (state.phase !== "countdown" || s.status !== "idle") return;
+      if (!state.currentSignal || state.phase !== "countdown" || s.status !== "idle") return;
       if (!Number.isFinite(s.amount) || s.amount < state.transactionLimits.stake) {
         return alert(`Kiasi cha chini cha dau ni ${formatAmount(state.transactionLimits.stake)} TZS. Tafadhali rekebisha kiasi chako.`);
       }
@@ -795,7 +855,7 @@
 
     function cashOutStaker(idx) {
       const s = state.stakers[idx];
-      if (state.phase !== "flying" || s.status !== "betting") return;
+      if (!state.currentSignal || state.phase !== "flying" || s.status !== "betting") return;
       const win = Number((s.amount * state.multiplier).toFixed(2));
       state.balance += win;
       s.status = "cashed";
@@ -847,77 +907,69 @@
       ctx.restore();
     }
 
-    let lastTick = Date.now();
-    setInterval(() => {
-      const now = Date.now();
-      const dt = Math.min(0.25, (now - lastTick) / 1000);
-      lastTick = now;
-
+    function updateSignalDisplay(now = Date.now()){
       const multEl = document.getElementById("multiplierText");
       const statusEl = document.getElementById("statusText");
 
-      if (state.phase === "countdown") {
-        ensureUpcomingQueue();
-        state.targetCrash = Number(state.upcomingThree[0].toFixed(2));
-        state.countdown -= dt;
-        flightClock = 0;
+      if(!state.currentSignal){
+        state.phase = "countdown";
+        state.multiplier = 1.00;
         multEl.className = "multiplier";
         multEl.textContent = "1.00x";
-        statusEl.textContent = `Mzunguko mpya unaanza baada ya sekunde ${Math.max(0, state.countdown).toFixed(1)}`;
+        if(!state.signalError) statusEl.textContent = "Inasawazisha ishara ya mchezo...";
         drawUnpredictableStage(0, false);
-        if (state.countdown <= 0) {
-          state.multiplier = 1.0;
-          state.phase = "flying";
-          renderStakers();
-        }
-      } else if (state.phase === "flying") {
-        flightClock += dt;
-        const step = dt * (0.22 + state.multiplier * 0.08);
-        const nextMult = Number((state.multiplier + step).toFixed(2));
-
-        if (nextMult >= state.targetCrash) {
-          state.multiplier = state.targetCrash;
-          state.phase = "crashed";
-          multEl.className = "multiplier crashed";
-          multEl.textContent = `${state.targetCrash.toFixed(2)}x`;
-          statusEl.textContent = `IMEONDOKA kwenye ${state.targetCrash.toFixed(2)}x!`;
-          drawUnpredictableStage(flightClock, true);
-
-          state.history.unshift(state.targetCrash);
-          state.upcomingThree.shift();
-          ensureUpcomingQueue();
-          state.targetCrash = Number(state.upcomingThree[0].toFixed(2));
-
-          state.stakers.forEach(s => {
-            if (s.status === "betting") s.status = "lost";
-          });
-          renderHistory();
-          renderNextThreeMultipliers();
-          renderStakers();
-
-          setTimeout(() => {
-            state.stakers.forEach(s => { s.status = "idle"; s.payout = 0; });
-            state.countdown = 4.0;
-            state.phase = "countdown";
-            renderStakers();
-          }, 2000);
-        } else {
-          state.multiplier = nextMult;
-          multEl.className = "multiplier active";
-          multEl.textContent = `${state.multiplier.toFixed(2)}x`;
-          statusEl.textContent = "Ndege inacheza juu na chini katikati — Chomoa kabla haijaondoka!";
-          drawUnpredictableStage(flightClock, false);
-
-          state.stakers.forEach((s, idx) => {
-            if (s.status === "betting" && state.multiplier >= s.autoCashout) {
-              cashOutStaker(idx);
-            }
-          });
-          renderStakers();
-        }
+        return;
       }
-    }, 80);
 
+      const signal = state.currentSignal;
+      const elapsedMs = Math.max(0, now + state.signalClockOffsetMs - signal.roundStartedAt);
+      const countdownDurationMs = Math.min(2000, signal.roundDurationMs * 0.2);
+      const flightDurationMs = signal.roundDurationMs - countdownDurationMs;
+      const statusPrefix = state.signalError ? "Sync unavailable; showing last signal. " : "";
+
+      if(elapsedMs < countdownDurationMs){
+        state.phase = "countdown";
+        state.countdown = (countdownDurationMs - elapsedMs) / 1000;
+        state.multiplier = 1.00;
+        multEl.className = "multiplier";
+        multEl.textContent = "1.00x";
+        statusEl.textContent = `${statusPrefix}Mzunguko mpya unaanza baada ya sekunde ${state.countdown.toFixed(1)}`;
+        drawUnpredictableStage(0, false);
+      } else if(elapsedMs < signal.roundDurationMs){
+        state.phase = "flying";
+        const flightElapsedMs = elapsedMs - countdownDurationMs;
+        const progress = Math.min(1, flightElapsedMs / flightDurationMs);
+        state.multiplier = Number((1 + (signal.activeMultiplier - 1) * progress).toFixed(2));
+        multEl.className = "multiplier active";
+        multEl.textContent = `${state.multiplier.toFixed(2)}x`;
+        statusEl.textContent = `${statusPrefix}Ndege inacheza juu na chini katikati — Chomoa kabla haijaondoka!`;
+        flightClock = flightElapsedMs / 1000;
+        drawUnpredictableStage(flightClock, false);
+
+        state.stakers.forEach((staker, idx) => {
+          if(staker.status === "betting" && state.multiplier >= staker.autoCashout){
+            cashOutStaker(idx);
+          }
+        });
+        renderStakers();
+      } else {
+        state.phase = "crashed";
+        state.multiplier = signal.activeMultiplier;
+        multEl.className = "multiplier crashed";
+        multEl.textContent = `${signal.activeMultiplier.toFixed(2)}x`;
+        statusEl.textContent = `${statusPrefix}IMEONDOKA kwenye ${signal.activeMultiplier.toFixed(2)}x!`;
+        flightClock = flightDurationMs / 1000;
+        drawUnpredictableStage(flightClock, true);
+        state.stakers.forEach(staker => {
+          if(staker.status === "betting") staker.status = "lost";
+        });
+        renderStakers();
+      }
+    }
+    setInterval(updateSignalDisplay, 80);
+
+    refreshCurrentSignal();
+    setInterval(refreshCurrentSignal, 2000);
     updateAuthUI();
     updatePhonePlaceholder("deposit");
     updatePhonePlaceholder("withdraw");
