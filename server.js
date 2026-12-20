@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 const app = express();
 app.use(express.json());
@@ -60,18 +60,74 @@ app.get("/api/signals/current", (req, res) => {
 app.post("/api/payments/initiate", async (req, res) => {
   const apiKey = process.env.OPTIMAPAY_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: "Missing OPTIMAPAY_API_KEY" });
+    return res.status(500).json({ success: false, error: "Missing OPTIMAPAY_API_KEY" });
   }
 
-  const transactionId = randomUUID();
+  const initiateUrl = process.env.OPTIMAPAY_INITIATE_URL;
+  if (!initiateUrl) {
+    return res.status(503).json({ success: false, error: "Missing OPTIMAPAY_INITIATE_URL" });
+  }
+  if (String(req.body?.currency ?? "").toUpperCase() !== "TZS") {
+    return res.status(400).json({ success: false, error: "Only TZS payments are supported" });
+  }
+
+  let gatewayResponse;
+  try {
+    gatewayResponse = await fetch(initiateUrl, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(req.body),
+    });
+  } catch (error) {
+    console.error("OptimaPay initiation request failed:", error);
+    return res.status(502).json({ success: false, error: "Unable to reach OptimaPay" });
+  }
+
+  const gatewayResponseText = (await gatewayResponse.text()).trim();
+  let gatewayResult;
+  try {
+    gatewayResult = JSON.parse(gatewayResponseText);
+  } catch {
+    return res.status(502).json({
+      success: false,
+      error: gatewayResponseText.slice(0, 500) || "OptimaPay returned an unreadable response",
+    });
+  }
+
+  const gatewayError = typeof gatewayResult?.error === "string"
+    ? gatewayResult.error
+    : typeof gatewayResult?.error?.message === "string"
+      ? gatewayResult.error.message
+      : typeof gatewayResult?.message === "string"
+        ? gatewayResult.message
+        : null;
+  if (!gatewayResponse.ok || gatewayResult?.success === false) {
+    return res.status(502).json({
+      success: false,
+      error: gatewayError || `OptimaPay initiation failed (${gatewayResponse.status})`,
+    });
+  }
+
+  const transactionValue = gatewayResult?.transactionId ?? gatewayResult?.reference;
+  const transactionId = transactionValue == null ? "" : String(transactionValue).trim();
+  if (!transactionId) {
+    return res.status(502).json({
+      success: false,
+      error: gatewayError || "OptimaPay did not return a transaction reference",
+    });
+  }
+
   const payment = {
     transactionId,
-    status: "pending",
+    status: gatewayResult.status ?? "pending",
     amount: req.body?.amount ?? null,
     currency: req.body?.currency ?? null,
   };
   paymentRecords.set(transactionId, payment);
-  res.json(payment);
+  return res.json({ success: true, transactionId, status: payment.status });
 });
 
 app.get("/api/payments/status/:transactionId", (req, res) => {

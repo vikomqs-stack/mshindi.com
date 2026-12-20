@@ -1020,19 +1020,6 @@
             return;
           }
 
-          if(!response.ok){
-            let errorResult;
-            try {
-              errorResult = await response.json();
-            } catch {
-              setDepositPaymentStatus("error", "Ombi la malipo limeshindwa. Tafadhali jaribu tena.");
-              return;
-            }
-            const errorMessage = typeof errorResult?.error === "string" ? ` ${errorResult.error}` : "";
-            setDepositPaymentStatus("error", `Ombi la malipo limeshindwa.${errorMessage}`);
-            return;
-          }
-
           let result;
           try {
             result = await response.json();
@@ -1041,13 +1028,29 @@
             return;
           }
 
-          if(!result || typeof result !== "object" || typeof result.transactionId !== "string" || !result.transactionId.trim()){
-            setDepositPaymentStatus("error", "Seva haikurejesha kitambulisho cha malipo.");
+          if(!result || typeof result !== "object"){
+            setDepositPaymentStatus("error", "Seva imetuma jibu lisilosomeka. Tafadhali jaribu tena.");
+            return;
+          }
+
+          const transactionValue = result.transactionId ?? result.reference;
+          const transactionId = typeof transactionValue === "string" ? transactionValue.trim() : "";
+          if(!response.ok || result.success !== true || !transactionId){
+            const errorMessage = typeof result.error === "string"
+              ? result.error
+              : typeof result.error?.message === "string"
+                ? result.error.message
+                : typeof result.message === "string"
+                  ? result.message
+                  : !transactionId
+                    ? "Seva haikurejesha kitambulisho cha malipo."
+                    : `Ombi la malipo limeshindwa (${response.status}).`;
+            setDepositPaymentStatus("error", `Ombi la malipo limeshindwa: ${errorMessage}`);
             return;
           }
 
           setDepositPaymentStatus("pending", "Prompt sent — approve on your phone...");
-          await pollPaymentStatus(result.transactionId, manualInstructions);
+          await pollPaymentStatus(transactionId, manualInstructions);
         } finally {
           button.disabled = false;
         }
