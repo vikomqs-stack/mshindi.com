@@ -148,6 +148,25 @@
       color: #dbeafe; background: rgba(37, 99, 235, 0.14);
       border: 1px solid rgba(96, 165, 250, 0.3); font-size: 0.82rem;
     }
+    .bet-message {
+      margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 9px; background: var(--panel); font-size: 0.88rem;
+    }
+    .bet-message[hidden] { display: none; }
+    .bet-message.error { color: #fecaca; border-color: rgba(248, 113, 113, 0.55); }
+    .bet-message .deposit-link { margin-left: 8px; }
+    .bet-list {
+      margin-top: 12px; padding: 14px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px;
+    }
+    .bet-list h3 { margin: 0 0 8px; font-size: 1rem; }
+    .bet-list-empty { color: var(--muted); font-size: 0.84rem; }
+    .bet-list-item {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 7px 12px; padding: 10px 0; border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .bet-list-item strong { color: var(--text); }
     hr.divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
     @media (max-width: 520px) {
       header { align-items: flex-start; }
@@ -165,7 +184,7 @@
       <span id="mshindiTrigger" class="brand-main" title="Gusa mara 3 kufungua dirisha la siri">MSHINDI.COM</span>
     </div>
     <div class="header-actions">
-      <div class="wallet-badge">Salio: <span id="balanceDisplay">0.00</span> <span id="currencyDisplay">TZS</span></div>
+      <div class="wallet-badge" id="balanceBadge" hidden>Salio: <span id="balanceDisplay">0.00</span> <span id="currencyDisplay">TZS</span></div>
       <button class="green" onclick="openModal('depositModal')">Weka Pesa</button>
       <button class="amber" onclick="openModal('withdrawModal')">Toa Pesa</button>
       <span id="guestAuthButtons">
@@ -192,6 +211,14 @@
 
     <p class="stake-limit-note">Dau la chini kabisa: <strong data-limit="stake"></strong> TZS. Kiasi cha chini ya hapo hakitakubaliwa.</p>
     <div class="stakers-grid" id="stakersContainer"></div>
+    <p id="betMessage" class="bet-message" role="status" aria-live="polite" hidden>
+      <span id="betMessageText"></span>
+      <button id="depositFromBetButton" class="green deposit-link" type="button" onclick="openModal('depositModal')" hidden>Weka Pesa</button>
+    </p>
+    <section class="bet-list" aria-labelledby="betListTitle">
+      <h3 id="betListTitle">Dau Zako</h3>
+      <div id="betList"><p class="bet-list-empty">Ingia ili kuona dau zako.</p></div>
+    </section>
   </div>
 
   <!-- Sanduku Tofauti la Kujisajili (Namba ya Simu Pekee) -->
@@ -201,6 +228,7 @@
         <h3>Jisajili kwa Namba ya Simu</h3>
         <button onclick="closeModal('registerModal')">✕</button>
       </div>
+      <p id="registerBetMessage" class="bet-message" role="status" aria-live="polite" hidden></p>
       <label>Namba ya Simu</label>
       <input id="regPhone" type="tel" inputmode="numeric" placeholder="Mfano: 0712345678 au +255712345678" />
       <label>Nenosiri la Siri</label>
@@ -218,6 +246,7 @@
         <h3>Ingia kwa Namba ya Simu</h3>
         <button onclick="closeModal('loginModal')">✕</button>
       </div>
+      <p id="loginBetMessage" class="bet-message" role="status" aria-live="polite" hidden></p>
       <label>Namba ya Simu</label>
       <input id="loginPhone" type="tel" inputmode="numeric" placeholder="Mfano: 0712345678 au +255712345678" />
       <label>Nenosiri la Siri</label>
@@ -402,11 +431,12 @@
       signalClockOffsetMs: 0,
       signalError: false,
       stakers: [
-        { label: "Dau 1", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0 },
-        { label: "Dau 2", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0 }
+        { label: "Dau 1", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0, betId: null },
+        { label: "Dau 2", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0, betId: null }
       ],
       deposits: [],
       withdrawals: [],
+      bets: [],
       currentUser: null,
       gatewayUrl: "",
       gatewayKey: ""
@@ -415,6 +445,84 @@
     function openModal(id){ document.getElementById(id).classList.add("open"); }
     function closeModal(id){ document.getElementById(id).classList.remove("open"); }
     function formatAmount(amount){ return Number(amount).toLocaleString("en-US"); }
+    function userBalanceStorageKey(phone){ return `mshindi_balance_${phone}`; }
+    function userBetsStorageKey(phone){ return `mshindi_bets_${phone}`; }
+
+    function persistUserBalance(){
+      if(state.currentUser){
+        localStorage.setItem(userBalanceStorageKey(state.currentUser.phone), String(state.balance));
+      }
+    }
+
+    function persistUserBets(){
+      if(state.currentUser){
+        localStorage.setItem(userBetsStorageKey(state.currentUser.phone), JSON.stringify(state.bets.slice(-100)));
+      }
+    }
+
+    function loadUserBets(){
+      const saved = JSON.parse(localStorage.getItem(userBetsStorageKey(state.currentUser.phone)) || "[]");
+      state.bets = Array.isArray(saved) ? saved.filter(bet =>
+        bet && typeof bet === "object" && Number.isFinite(Number(bet.amount)) &&
+        typeof bet.status === "string"
+      ) : [];
+      state.stakers = [
+        { label: "Dau 1", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0, betId: null },
+        { label: "Dau 2", amount: 5000, autoCashout: 2.00, status: "idle", payout: 0, betId: null }
+      ];
+      state.bets.filter(bet => ["active", "queued"].includes(bet.status)).slice(-2).forEach((bet, idx) => {
+        const staker = state.stakers[idx];
+        staker.amount = Number(bet.amount);
+        staker.autoCashout = Number(bet.autoCashout) || 0;
+        staker.status = bet.status === "active" ? "betting" : "queued";
+        staker.payout = Number(bet.payout) || 0;
+        staker.betId = bet.id;
+      });
+      renderBetList();
+      renderStakers();
+    }
+
+    function activateUser(phone, startingBalance = 0){
+      state.currentUser = { phone };
+      const savedBalance = localStorage.getItem(userBalanceStorageKey(phone));
+      const parsedBalance = savedBalance === null ? startingBalance : Number(savedBalance);
+      state.balance = Number.isFinite(parsedBalance) && parsedBalance >= 0 ? parsedBalance : startingBalance;
+      localStorage.setItem("mshindi_current", phone);
+      loadUserBets();
+      updateAuthUI();
+      renderBalance();
+    }
+
+    function restoreUserSession(){
+      const phone = localStorage.getItem("mshindi_current");
+      if(!phone) return;
+      const users = JSON.parse(localStorage.getItem("mshindi_users") || "{}");
+      if(!users[phone]) return;
+      activateUser(phone);
+    }
+
+    function showBetMessage(message, insufficientBalance = false){
+      const messageEl = document.getElementById("betMessage");
+      messageEl.classList.toggle("error", insufficientBalance);
+      document.getElementById("betMessageText").textContent = message;
+      document.getElementById("depositFromBetButton").hidden = !insufficientBalance;
+      messageEl.hidden = false;
+      ["registerBetMessage", "loginBetMessage"].forEach(id => {
+        const authMessage = document.getElementById(id);
+        authMessage.textContent = message;
+        authMessage.hidden = false;
+      });
+    }
+
+    function clearBetMessage(){
+      const messageEl = document.getElementById("betMessage");
+      messageEl.hidden = true;
+      messageEl.classList.remove("error");
+      document.getElementById("depositFromBetButton").hidden = true;
+      ["registerBetMessage", "loginBetMessage"].forEach(id => {
+        document.getElementById(id).hidden = true;
+      });
+    }
 
     function renderTransactionLimits(){
       document.querySelectorAll("[data-limit]").forEach(el => {
@@ -537,10 +645,40 @@
         state.history.unshift(previousSignal.activeMultiplier);
         state.history = state.history.slice(0,12);
         state.stakers.forEach(staker => {
-          staker.status = "idle";
+          if(staker.status === "betting"){
+            settleStakerBet(staker, "lost");
+            staker.status = "idle";
+            staker.betId = null;
+          } else if(staker.status === "queued"){
+            const bet = state.bets.find(item => item.id === staker.betId);
+            if(bet){
+              bet.status = "active";
+              bet.roundId = currentSignal.roundId;
+              staker.status = "betting";
+            }
+          }
+          if(staker.status !== "betting"){
+            staker.status = "idle";
+            staker.betId = null;
+          }
           staker.payout = 0;
         });
+        persistUserBets();
+        renderBetList();
         renderHistory();
+        renderStakers();
+      } else if(!previousSignal){
+        state.stakers.forEach(staker => {
+          const bet = state.bets.find(item => item.id === staker.betId);
+          if(!bet) return;
+          if(bet.status === "active" && bet.roundId !== currentSignal.roundId){
+            settleStakerBet(staker, "lost");
+            staker.status = "idle";
+            staker.betId = null;
+          }
+        });
+        persistUserBets();
+        renderBetList();
         renderStakers();
       }
 
@@ -613,30 +751,39 @@
         if(users[phone]) return alert("Namba hii tayari imesajiliwa! Bonyeza Ingia.");
         users[phone] = {phone: phone, pass: pass};
         localStorage.setItem("mshindi_users", JSON.stringify(users));
-        state.currentUser = {phone: phone};
-        state.balance = 500;
-        localStorage.setItem("mshindi_current", phone);
-        closeModal("registerModal"); updateAuthUI(); renderBalance();
+        activateUser(phone, 500);
+        closeModal("registerModal");
         alert("Hongera! Bonus TZS 500! Karibu MSHINDI.COM");
       } else {
         if(!users[phone]) return alert("Akaunti haikupatikana: "+phone+". Jisajili kwanza.");
         if(users[phone].pass !== pass) return alert("Password sio sahihi! Jaribu tena au jisajili upya.");
-        state.currentUser = {phone: phone};
-        localStorage.setItem("mshindi_current", phone);
-        closeModal("loginModal"); updateAuthUI();
+        activateUser(phone);
+        closeModal("loginModal");
         alert("Karibu tena MSHINDI.COM!");
       }
     }
     function updateAuthUI(){
       let logged = !!state.currentUser;
       document.getElementById("guestAuthButtons").style.display = logged ? "none" : "flex";
+      document.getElementById("balanceBadge").hidden = !logged;
       let bar = document.getElementById("activeUserBar");
       bar.style.display = logged ? "flex" : "none";
       if(logged) document.getElementById("activeUserBadge").textContent = state.currentUser.phone;
     }
     function logoutUser(){
-      state.currentUser = null; localStorage.removeItem("mshindi_current");
-      updateAuthUI(); alert("Umetoka. Ingia tena kuendelea.");
+      persistUserBalance();
+      state.currentUser = null;
+      state.bets = [];
+      state.stakers.forEach(staker => {
+        staker.status = "idle";
+        staker.payout = 0;
+        staker.betId = null;
+      });
+      localStorage.removeItem("mshindi_current");
+      updateAuthUI();
+      renderBetList();
+      renderStakers();
+      alert("Umetoka. Ingia tena kuendelea.");
     }
 
     // ===== IMEWEKWA JUU - PESA HAIJIINGIZI YENYEWE TENA =====
@@ -792,9 +939,61 @@
         closeModal("passcodeModal"); openModal("adminModal"); renderNextThreeMultipliers(); renderDepositsList(); loadTransactionLimitsIntoAdmin();
       } else alert("Passcode sio sahihi!");
     }
-      function renderBalance() {
+    function renderBalance() {
       document.getElementById("balanceDisplay").textContent = state.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       document.getElementById("currencyDisplay").textContent = state.currency;
+      persistUserBalance();
+    }
+
+    function renderBetList(){
+      const container = document.getElementById("betList");
+      container.replaceChildren();
+      if(!state.currentUser){
+        const empty = document.createElement("p");
+        empty.className = "bet-list-empty";
+        empty.textContent = "Ingia ili kuona dau zako.";
+        container.appendChild(empty);
+        return;
+      }
+      if(state.bets.length === 0){
+        const empty = document.createElement("p");
+        empty.className = "bet-list-empty";
+        empty.textContent = "Bado hujaweka dau.";
+        container.appendChild(empty);
+        return;
+      }
+
+      state.bets.slice().reverse().forEach(bet => {
+        const item = document.createElement("div");
+        item.className = "bet-list-item";
+        const statusText = bet.status === "queued"
+          ? "Inasubiri raundi inayofuata..."
+          : bet.status === "active"
+            ? `Raundi #${bet.roundId} inaendelea`
+            : bet.status === "cashed"
+              ? `Raundi #${bet.roundId} imekamilika`
+              : bet.status === "lost"
+                ? `Raundi #${bet.roundId} imeisha`
+                : `Raundi #${bet.roundId}`;
+        const settlement = bet.status === "active" || bet.status === "queued"
+          ? "Haijatatuliwa"
+          : Number(bet.payout) > 0
+            ? `Imelipwa TZS ${formatAmount(bet.payout)}`
+            : "Imepotea";
+        [
+          ["Kiasi", `TZS ${formatAmount(bet.amount)}`],
+          ["Auto cash-out", Number(bet.autoCashout) >= 1.05 ? `${Number(bet.autoCashout).toFixed(2)}x` : "Haijawekwa"],
+          ["Raundi / hali", statusText],
+          ["Matokeo", settlement]
+        ].forEach(([label, value]) => {
+          const field = document.createElement("span");
+          const heading = document.createElement("strong");
+          heading.textContent = `${label}: `;
+          field.append(heading, document.createTextNode(value));
+          item.appendChild(field);
+        });
+        container.appendChild(item);
+      });
     }
 
     function renderHistory() {
@@ -807,15 +1006,15 @@
     function renderStakers() {
       const container = document.getElementById("stakersContainer");
       container.innerHTML = state.stakers.map((s, idx) => {
-        const canBet = Boolean(state.currentSignal) && state.phase === "countdown" && s.status === "idle";
-        const canCash = Boolean(state.currentSignal) && state.phase === "flying" && s.status === "betting";
+        const canBet = s.status === "idle";
+        const canCash = Boolean(state.currentUser && state.currentSignal) && state.phase === "flying" && s.status === "betting";
         const liveWin = (s.amount * state.multiplier).toFixed(2);
         return `
           <div class="staker-card">
             <div class="staker-top">
               <strong>${s.label}</strong>
               <span class="staker-sub">
-                ${s.status === "betting" ? "Dau hewani" : s.status === "cashed" ? `Imelipwa ${s.payout.toFixed(2)}` : s.status === "lost" ? "Imepotea" : "Tayari"}
+                ${s.status === "betting" ? "Dau hewani" : s.status === "queued" ? "Inasubiri raundi inayofuata..." : s.status === "cashed" ? `Imelipwa ${s.payout.toFixed(2)}` : s.status === "lost" ? "Imepotea" : "Tayari"}
               </span>
             </div>
             <label>Kiasi cha Dau (${state.currency})</label>
@@ -830,7 +1029,7 @@
                 canCash
                   ? `<button class="amber" style="flex:1" onclick="cashOutStaker(${idx})">CHOMOA ${liveWin} ${state.currency}</button>`
                   : `<button class="green" style="flex:1" ${!canBet ? "disabled" : ""} onclick="placeStakerBet(${idx})">
-                      ${s.status === "betting" ? "DAU LIPO HEWANI" : "WEKA DAU"}
+                      ${s.status === "betting" ? "DAU LIPO HEWANI" : s.status === "queued" ? "DAU LIMEWEKWA" : "WEKA DAU"}
                     </button>`
               }
             </div>
@@ -841,27 +1040,62 @@
 
     function placeStakerBet(idx) {
       const s = state.stakers[idx];
-      if (!state.currentSignal || state.phase !== "countdown" || s.status !== "idle") return;
+      if (!state.currentUser) {
+        showBetMessage("Tafadhali jisajili au ingia kwanza ili kuweka dau.");
+        openModal("registerModal");
+        return;
+      }
+      if (s.status !== "idle") return;
       if (!Number.isFinite(s.amount) || s.amount < state.transactionLimits.stake) {
         return alert(`Kiasi cha chini cha dau ni ${formatAmount(state.transactionLimits.stake)} TZS. Tafadhali rekebisha kiasi chako.`);
       }
-      if (s.amount > state.balance) return alert("Salio halitoshi. Weka pesa au subiri bonasi ya Admin.");
+      if (s.amount > state.balance) {
+        showBetMessage("Salio halitoshi — tafadhali weka pesa kwanza.", true);
+        document.getElementById("depositFromBetButton").focus();
+        return;
+      }
+      clearBetMessage();
+      const queued = !state.currentSignal || state.phase !== "countdown";
+      const bet = {
+        id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${idx}`,
+        amount: s.amount,
+        autoCashout: Number.isFinite(s.autoCashout) ? s.autoCashout : null,
+        roundId: queued ? null : state.currentSignal.roundId,
+        status: queued ? "queued" : "active",
+        payout: 0,
+        placedAt: Date.now()
+      };
+      state.bets.push(bet);
+      s.betId = bet.id;
       state.balance -= s.amount;
-      s.status = "betting";
+      s.status = queued ? "queued" : "betting";
       s.payout = 0;
       renderBalance();
+      persistUserBets();
+      renderBetList();
       renderStakers();
     }
 
     function cashOutStaker(idx) {
       const s = state.stakers[idx];
-      if (!state.currentSignal || state.phase !== "flying" || s.status !== "betting") return;
+      if (!state.currentUser || !state.currentSignal || state.phase !== "flying" || s.status !== "betting") return;
       const win = Number((s.amount * state.multiplier).toFixed(2));
       state.balance += win;
       s.status = "cashed";
       s.payout = win;
+      settleStakerBet(s, "cashed", win);
       renderBalance();
       renderStakers();
+    }
+
+    function settleStakerBet(staker, status, payout = 0){
+      const bet = state.bets.find(item => item.id === staker.betId);
+      if(!bet) return;
+      bet.status = status;
+      bet.payout = payout;
+      bet.settledAt = Date.now();
+      persistUserBets();
+      renderBetList();
     }
 
     const canvas = document.getElementById("aviatorCanvas");
@@ -961,7 +1195,10 @@
         flightClock = flightDurationMs / 1000;
         drawUnpredictableStage(flightClock, true);
         state.stakers.forEach(staker => {
-          if(staker.status === "betting") staker.status = "lost";
+          if(staker.status === "betting"){
+            staker.status = "lost";
+            settleStakerBet(staker, "lost");
+          }
         });
         renderStakers();
       }
@@ -970,12 +1207,14 @@
 
     refreshCurrentSignal();
     setInterval(refreshCurrentSignal, 2000);
+    restoreUserSession();
     updateAuthUI();
     updatePhonePlaceholder("deposit");
     updatePhonePlaceholder("withdraw");
     renderBalance();
     renderHistory();
     renderStakers();
+    renderBetList();
     renderDepositsList();
     renderWithdrawalsList();
     renderNextThreeMultipliers();
