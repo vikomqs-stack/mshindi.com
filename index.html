@@ -587,6 +587,51 @@
       statusElement.hidden = false;
     }
 
+    async function pollPaymentStatus(transactionId, manualInstructions){
+      const statusUrl = `https://mshindi-com.onrender.com/api/payments/status/${encodeURIComponent(transactionId)}`;
+      for(let attempt = 0; attempt < 40; attempt++){
+        await new Promise(resolve => setTimeout(resolve, 3000));
+
+        let response;
+        try {
+          response = await fetch(statusUrl);
+        } catch {
+          setDepositPaymentStatus("error", "Network error. Please try again or use the fallback instructions below.");
+          manualInstructions.hidden = false;
+          return;
+        }
+
+        if(!response.ok){
+          setDepositPaymentStatus("error", "Unable to check payment status. Please try again.");
+          return;
+        }
+
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          setDepositPaymentStatus("error", "The server returned an unreadable payment status.");
+          return;
+        }
+
+        if(!result || typeof result !== "object"){
+          setDepositPaymentStatus("error", "The server returned an unreadable payment status.");
+          return;
+        }
+
+        const status = String(result.status || "pending").toLowerCase();
+        if(["accepted", "success", "successful", "completed"].includes(status)){
+          setDepositPaymentStatus("success", "Payment accepted — balance updated.");
+          return;
+        }
+        if(["cancelled", "canceled", "rejected", "failed"].includes(status)){
+          setDepositPaymentStatus("error", "Prompt cancelled or failed — try again.");
+          return;
+        }
+        setDepositPaymentStatus("pending", "Prompt sent — approve on your phone...");
+      }
+    }
+
     async function processTransaction(type){
       let net = document.getElementById(type==="deposit" ? "depositNetwork" : "withdrawNetwork").value;
       let phone = document.getElementById(type==="deposit" ? "depositPhone" : "withdrawPhone").value;
@@ -617,56 +662,56 @@
         button.disabled = true;
         setDepositPaymentStatus("pending", "Ombi la malipo linatumwa...");
 
-        let response;
         try {
-          response = await fetch("https://mshindi-com.onrender.com/api/payments/initiate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              amount: 20000,
-              currency: "TZS",
-              method: "Tigo Pesa",
-              phone: phone
-            })
-          });
-        } catch {
-          setDepositPaymentStatus("error", "Mtandao haupatikani. Tafadhali tumia maelekezo ya malipo hapa chini.");
-          manualInstructions.hidden = false;
-          button.disabled = false;
-          return;
-        }
+          let response;
+          try {
+            response = await fetch("https://mshindi-com.onrender.com/api/payments/initiate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                amount: 20000,
+                currency: "TZS",
+                method: "Tigo Pesa",
+                phone: phone
+              })
+            });
+          } catch {
+            setDepositPaymentStatus("error", "Network error. Please try again or use the fallback instructions below.");
+            manualInstructions.hidden = false;
+            return;
+          }
 
-        let result;
-        try {
-          result = await response.json();
-        } catch {
-          setDepositPaymentStatus("error", "Seva imetuma jibu lisilosomeka. Tafadhali jaribu tena.");
-          button.disabled = false;
-          return;
-        }
+          if(!response.ok){
+            let errorResult;
+            try {
+              errorResult = await response.json();
+            } catch {
+              setDepositPaymentStatus("error", "Ombi la malipo limeshindwa. Tafadhali jaribu tena.");
+              return;
+            }
+            const errorMessage = typeof errorResult?.error === "string" ? ` ${errorResult.error}` : "";
+            setDepositPaymentStatus("error", `Ombi la malipo limeshindwa.${errorMessage}`);
+            return;
+          }
 
-        if(!result || typeof result !== "object"){
-          setDepositPaymentStatus("error", "Seva imetuma jibu lisilosomeka. Tafadhali jaribu tena.");
-          button.disabled = false;
-          return;
-        }
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            setDepositPaymentStatus("error", "Seva imetuma jibu lisilosomeka. Tafadhali jaribu tena.");
+            return;
+          }
 
-        if(!response.ok){
-          const errorMessage = typeof result.error === "string" ? ` ${result.error}` : "";
-          setDepositPaymentStatus("error", `Ombi la malipo limeshindwa.${errorMessage}`);
-          button.disabled = false;
-          return;
-        }
+          if(!result || typeof result !== "object" || typeof result.transactionId !== "string" || !result.transactionId.trim()){
+            setDepositPaymentStatus("error", "Seva haikurejesha kitambulisho cha malipo.");
+            return;
+          }
 
-        const paymentStatus = String(result.status || "pending").toLowerCase();
-        if(["success", "successful", "completed", "complete", "paid"].includes(paymentStatus)){
-          setDepositPaymentStatus("success", "Malipo yamefanikiwa.");
-        } else if(["failed", "failure", "error", "cancelled", "canceled"].includes(paymentStatus)){
-          setDepositPaymentStatus("error", "Ombi la malipo limeshindwa. Tafadhali jaribu tena.");
-        } else {
-          setDepositPaymentStatus("pending", "Ombi la malipo limepokelewa na linasubiri kukamilika.");
+          setDepositPaymentStatus("pending", "Prompt sent — approve on your phone...");
+          await pollPaymentStatus(result.transactionId, manualInstructions);
+        } finally {
+          button.disabled = false;
         }
-        button.disabled = false;
         return;
       } else {
         if(amt > state.balance) return alert("Salio haitoshi!");

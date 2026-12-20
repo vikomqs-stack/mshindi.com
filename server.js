@@ -1,12 +1,13 @@
 import express from "express";
 import cors from "cors";
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 
 const app = express();
 app.use(express.json());
 app.use(cors({ origin: true }));
 
-// Move this to a database or durable store before running multiple instances.
+// Move payment records to a database or durable store before running multiple instances.
+const paymentRecords = new Map();
 const processedTransactions = new Set();
 
 function matchesSecret(provided, expected) {
@@ -20,14 +21,11 @@ function matchesSecret(provided, expected) {
 
 function normalizeStatus(status) {
   const normalized = String(status ?? "").trim().toLowerCase();
-  if (["successful", "success", "completed", "complete", "paid"].includes(normalized)) {
-    return "successful";
+  if (["accepted", "successful", "success", "completed", "complete", "paid"].includes(normalized)) {
+    return "completed";
   }
-  if (["failed", "failure", "error"].includes(normalized)) {
+  if (["cancelled", "canceled", "rejected", "failed", "failure", "error"].includes(normalized)) {
     return "failed";
-  }
-  if (["cancelled", "canceled"].includes(normalized)) {
-    return "cancelled";
   }
   return "pending";
 }
@@ -41,7 +39,24 @@ app.post("/api/payments/initiate", async (req, res) => {
   if (!apiKey) {
     return res.status(500).json({ error: "Missing OPTIMAPAY_API_KEY" });
   }
-  res.json({ status: "pending" });
+
+  const transactionId = randomUUID();
+  const payment = {
+    transactionId,
+    status: "pending",
+    amount: req.body?.amount ?? null,
+    currency: req.body?.currency ?? null,
+  };
+  paymentRecords.set(transactionId, payment);
+  res.json(payment);
+});
+
+app.get("/api/payments/status/:transactionId", (req, res) => {
+  const payment = paymentRecords.get(req.params.transactionId);
+  if (!payment) {
+    return res.status(404).json({ error: "Payment not found" });
+  }
+  res.json(payment);
 });
 
 app.post("/api/webhooks/optimapay", (req, res) => {
@@ -71,16 +86,19 @@ app.post("/api/webhooks/optimapay", (req, res) => {
     currency: body.currency ?? null,
   };
 
-  if (transactionId && processedTransactions.has(transactionId)) {
-    console.log(JSON.stringify({ ...event, duplicate: true }));
-    return res.status(200).json({ received: true, duplicate: true });
-  }
-
+  const duplicate = transactionId ? processedTransactions.has(transactionId) : false;
   if (transactionId) {
     processedTransactions.add(transactionId);
+    const existingPayment = paymentRecords.get(transactionId);
+    paymentRecords.set(transactionId, {
+      transactionId,
+      status,
+      amount: body.amount ?? existingPayment?.amount ?? null,
+      currency: body.currency ?? existingPayment?.currency ?? null,
+    });
   }
-  console.log(JSON.stringify({ ...event, duplicate: false }));
-  return res.status(200).json({ received: true, duplicate: false });
+  console.log(JSON.stringify({ ...event, duplicate }));
+  return res.status(200).json({ received: true, duplicate });
 });
 
 const port = process.env.PORT || 3000;
