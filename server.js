@@ -44,7 +44,7 @@ app.post("/api/payments/initiate", async (req, res) => {
 app.post("/api/webhooks/optimapay", (req, res) => {
   const webhookSecret = process.env.OPTIMAPAY_WEBHOOK_SECRET;
   if (webhookSecret) {
-    const authorization = req.get("authorization")?.replace(/^Bearer\\s+/i, "");
+    const authorization = req.get("authorization")?.replace(/^Bearer\s+/i, "");
     const providedSecret =
       req.get("x-optimapay-signature") ??
       req.get("x-optimapay-token") ??
