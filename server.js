@@ -17,6 +17,23 @@ app.post("/api/payments/initiate", async (req, res) => {
   res.json({ status: "pending" });
 });
 
+app.post("/api/webhooks/optimapay", (req, res) => {
+  const body = req.body;
+  const transactionValue = body?.transactionId ?? body?.reference;
+  const transactionId = transactionValue == null ? "" : String(transactionValue).trim();
+  const status = typeof body?.status === "string" ? body.status.trim() : "";
+  const valid = Boolean(body && typeof body === "object" && !Array.isArray(body) && transactionId && status);
+
+  console.log(JSON.stringify({
+    event: "optimapay.webhook",
+    valid,
+    transactionId: transactionId || null,
+    status: status || null,
+  }));
+
+  return res.status(200).json({ received: true, valid });
+});
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`Server running on port ${port}`);
