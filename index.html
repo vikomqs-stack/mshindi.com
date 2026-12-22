@@ -218,7 +218,7 @@
       </div>
     </div>
 
-    <p class="stake-limit-note">Dau la chini kabisa: <strong data-limit="stake"></strong> TZS. Kiasi cha chini ya hapo hakitakubaliwa.</p>
+    <p class="stake-limit-note">Dau la chini kabisa: <strong data-limit="stake"></strong>. Kiasi cha chini ya hapo hakitakubaliwa.</p>
     <div class="stakers-grid" id="stakersContainer"></div>
     <p id="betMessage" class="bet-message" role="status" aria-live="polite" hidden>
       <span id="betMessageText"></span>
@@ -245,6 +245,9 @@
       <div class="row">
         <button class="green" style="flex:1" onclick="handleAuth('register')">Kamilisha Usajili</button>
       </div>
+      <div class="row">
+        <button class="blue" style="flex:1" onclick="closeModal('registerModal'); openModal('loginModal')">Tayari una akaunti? Ingia</button>
+      </div>
     </div>
   </div>
 
@@ -262,6 +265,9 @@
       <input id="loginPassword" type="password" placeholder="Weka nenosiri lako" />
       <div class="row">
         <button class="primary" style="flex:1" onclick="handleAuth('login')">Ingia Sasa</button>
+      </div>
+      <div class="row">
+        <button class="blue" style="flex:1" onclick="closeModal('loginModal'); openModal('registerModal')">Huna akaunti? Jisajili</button>
       </div>
     </div>
   </div>
@@ -464,7 +470,19 @@
       gatewayUrl: DEFAULT_PAYMENT_WEBHOOK_URL
     };
 
-    function openModal(id){ document.getElementById(id).classList.add("open"); }
+    function requirePaymentAuth(type){
+      if(state.currentUser) return true;
+      const action = type === "deposit" ? "kuweka pesa" : "kutoa pesa";
+      closeModal(type === "deposit" ? "depositModal" : "withdrawModal");
+      showBetMessage(`Tafadhali jisajili au ingia kwanza ili ${action}.`);
+      document.getElementById("registerModal").classList.add("open");
+      return false;
+    }
+    function openModal(id){
+      if(id === "depositModal" && !requirePaymentAuth("deposit")) return;
+      if(id === "withdrawModal" && !requirePaymentAuth("withdraw")) return;
+      document.getElementById(id).classList.add("open");
+    }
     function closeModal(id){ document.getElementById(id).classList.remove("open"); }
     function formatAmount(amount){ return Number(amount).toLocaleString("en-US"); }
     function userBalanceStorageKey(phone){ return `mshindi_balance_${phone}`; }
@@ -537,6 +555,7 @@
       loadUserBets();
       updateAuthUI();
       renderBalance();
+      clearBetMessage();
     }
 
     function restoreUserSession(){
@@ -963,6 +982,7 @@
     }
 
     async function processTransaction(type){
+      if(!requirePaymentAuth(type)) return;
       let net = document.getElementById(type==="deposit" ? "depositNetwork" : "withdrawNetwork").value;
       let phone = document.getElementById(type==="deposit" ? "depositPhone" : "withdrawPhone").value;
       let amt = parseFloat(document.getElementById(type==="deposit" ? "depositAmount" : "withdrawAmount").value||0);
@@ -1077,6 +1097,7 @@
     function renderBalance() {
       document.getElementById("balanceDisplay").textContent = state.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       document.getElementById("currencyDisplay").textContent = state.currency;
+      document.getElementById("balanceBadge").hidden = !state.currentUser;
       persistUserBalance();
     }
 
