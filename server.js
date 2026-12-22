@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 const app = express();
 app.use(express.json());
@@ -8,6 +8,14 @@ app.use(cors({ origin: true }));
 
 // Move processed transaction IDs to a database for persistence across restarts and instances.
 const processedTransactions = new Set();
+const SIGNAL_ROUND_DURATION_MS = 12_000;
+
+function getSignalMultiplier(roundId) {
+  const seed = process.env.SIGNAL_SEED || "mshindi-default-seed";
+  const digest = createHash("sha256").update(`${seed}:${roundId}`).digest();
+  const normalized = digest.readUInt32BE(0) / 0xffffffff;
+  return Number((1.1 + normalized * 8.9).toFixed(2));
+}
 
 function normalizeStatus(status) {
   const normalized = String(status ?? "").trim().toLowerCase();
@@ -31,6 +39,19 @@ function matchesSecret(provided, expected) {
 
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "mshindi-backend" });
+});
+
+app.get("/api/signals/current", (req, res) => {
+  const serverNow = Date.now();
+  const roundId = Math.floor(serverNow / SIGNAL_ROUND_DURATION_MS);
+  res.json({
+    roundId,
+    roundDurationMs: SIGNAL_ROUND_DURATION_MS,
+    roundStartedAt: roundId * SIGNAL_ROUND_DURATION_MS,
+    serverNow,
+    activeMultiplier: getSignalMultiplier(roundId),
+    nextRounds: [getSignalMultiplier(roundId + 1), getSignalMultiplier(roundId + 2)],
+  });
 });
 
 app.post("/api/payments/initiate", async (req, res) => {
