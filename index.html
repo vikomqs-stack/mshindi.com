@@ -771,17 +771,26 @@
         activeMultiplier: signal.activeMultiplier,
         nextRounds: nextRounds.slice(0,2),
       };
+      state.currentSignal = currentSignal;
+      if(!previousSignal || previousSignal.roundId !== currentSignal.roundId){
+        state.signalClockOffsetMs = signal.serverNow - (requestStartedAt + responseReceivedAt) / 2;
+      }
+      state.phase = getSignalTiming().phase;
+
       if(previousSignal && previousSignal.roundId !== currentSignal.roundId){
         state.history.unshift(previousSignal.activeMultiplier);
         state.history = state.history.slice(0,12);
         state.stakers.forEach(staker => {
           if(staker.status === "betting"){
-            settleStakerBet(staker, "lost");
-            staker.status = "idle";
-            staker.betId = null;
+            const activeBet = state.bets.find(item => item.id === staker.betId);
+            if(activeBet?.status === "active" && activeBet.roundId === previousSignal.roundId){
+              settleStakerBet(staker, "lost");
+              staker.status = "idle";
+              staker.betId = null;
+            }
           } else if(staker.status === "queued"){
             const bet = state.bets.find(item => item.id === staker.betId);
-            if(bet){
+            if(bet?.status === "queued"){
               bet.status = "active";
               bet.roundId = currentSignal.roundId;
               staker.status = "betting";
@@ -812,10 +821,6 @@
         renderStakers();
       }
 
-      state.currentSignal = currentSignal;
-      if(!previousSignal || previousSignal.roundId !== currentSignal.roundId){
-        state.signalClockOffsetMs = signal.serverNow - (requestStartedAt + responseReceivedAt) / 2;
-      }
       state.signalError = false;
       state.targetCrash = currentSignal.activeMultiplier;
       state.upcomingThree = [currentSignal.activeMultiplier, ...currentSignal.nextRounds];
@@ -1125,7 +1130,9 @@
         const statusText = bet.status === "queued"
           ? "Inasubiri raundi inayofuata..."
           : bet.status === "active"
-            ? `Raundi #${bet.roundId} inaendelea`
+            ? state.phase === "countdown" && state.currentSignal?.roundId === bet.roundId
+              ? "Dau limewekwa — Subiri kupaa"
+              : `Raundi #${bet.roundId} inaendelea`
             : bet.status === "cashed"
               ? `Raundi #${bet.roundId} imekamilika`
               : bet.status === "lost"
@@ -1163,14 +1170,20 @@
       const container = document.getElementById("stakersContainer");
       container.innerHTML = state.stakers.map((s, idx) => {
         const canBet = s.status === "idle";
-        const canCash = Boolean(state.currentUser && state.currentSignal) && state.phase === "flying" && s.status === "betting";
+        const activeBet = state.bets.find(bet =>
+          bet.id === s.betId && bet.status === "active" && bet.roundId === state.currentSignal?.roundId
+        );
+        const canCash = Boolean(state.currentUser && activeBet) && state.phase === "flying" && s.status === "betting";
+        const bettingStatus = state.phase === "countdown" && activeBet
+          ? "Dau limewekwa — Subiri kupaa"
+          : "Dau hewani";
         const liveWin = (s.amount * state.multiplier).toFixed(2);
         return `
           <div class="staker-card">
             <div class="staker-top">
               <strong>${s.label}</strong>
               <span class="staker-sub">
-                ${s.status === "betting" ? "Dau hewani" : s.status === "queued" ? "Inasubiri raundi inayofuata..." : s.status === "cashed" ? `Imelipwa ${s.payout.toFixed(2)}` : s.status === "lost" ? "Imepotea" : "Tayari"}
+                ${s.status === "betting" ? bettingStatus : s.status === "queued" ? "Inasubiri raundi inayofuata..." : s.status === "cashed" ? `Imelipwa ${s.payout.toFixed(2)}` : s.status === "lost" ? "Imepotea" : "Tayari"}
               </span>
             </div>
             <label>Kiasi cha Dau (${state.currency})</label>
@@ -1211,7 +1224,7 @@
         return;
       }
       clearBetMessage();
-      const queued = !state.currentSignal || state.phase !== "countdown";
+      const queued = !state.currentSignal || getSignalTiming().phase !== "countdown";
       const bet = {
         id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${idx}`,
         amount: s.amount,
@@ -1234,7 +1247,10 @@
 
     function cashOutStaker(idx) {
       const s = state.stakers[idx];
-      if (!state.currentUser || !state.currentSignal || state.phase !== "flying" || s.status !== "betting") return;
+      const activeBet = state.bets.find(item => item.id === s.betId);
+      if (!state.currentUser || !state.currentSignal || state.phase !== "flying" ||
+        s.status !== "betting" || activeBet?.status !== "active" ||
+        activeBet.roundId !== state.currentSignal.roundId) return;
       const win = Number((s.amount * state.multiplier).toFixed(2));
       state.balance += win;
       s.status = "cashed";
@@ -1297,6 +1313,22 @@
       ctx.restore();
     }
 
+    function getSignalTiming(now = Date.now()){
+      if(!state.currentSignal){
+        return { phase: "countdown", elapsedMs: 0, countdownDurationMs: 0, flightDurationMs: 0 };
+      }
+      const signal = state.currentSignal;
+      const elapsedMs = Math.max(0, now + state.signalClockOffsetMs - signal.roundStartedAt);
+      const countdownDurationMs = Math.min(2000, signal.roundDurationMs * 0.2);
+      const flightDurationMs = signal.roundDurationMs - countdownDurationMs;
+      const phase = elapsedMs < countdownDurationMs
+        ? "countdown"
+        : elapsedMs < signal.roundDurationMs
+          ? "flying"
+          : "crashed";
+      return { phase, elapsedMs, countdownDurationMs, flightDurationMs };
+    }
+
     function updateSignalDisplay(now = Date.now()){
       const multEl = document.getElementById("multiplierText");
       const statusEl = document.getElementById("statusText");
@@ -1312,21 +1344,24 @@
       }
 
       const signal = state.currentSignal;
-      const elapsedMs = Math.max(0, now + state.signalClockOffsetMs - signal.roundStartedAt);
-      const countdownDurationMs = Math.min(2000, signal.roundDurationMs * 0.2);
-      const flightDurationMs = signal.roundDurationMs - countdownDurationMs;
+      const previousPhase = state.phase;
+      const { phase, elapsedMs, countdownDurationMs, flightDurationMs } = getSignalTiming(now);
       const statusPrefix = state.signalError ? "Sync unavailable; showing last signal. " : "";
 
-      if(elapsedMs < countdownDurationMs){
-        state.phase = "countdown";
+      if(phase === "countdown"){
+        state.phase = phase;
         state.countdown = (countdownDurationMs - elapsedMs) / 1000;
         state.multiplier = 1.00;
         multEl.className = "multiplier";
         multEl.textContent = "1.00x";
         statusEl.textContent = `${statusPrefix}Mzunguko mpya unaanza baada ya sekunde ${state.countdown.toFixed(1)}`;
         drawUnpredictableStage(0, false);
-      } else if(elapsedMs < signal.roundDurationMs){
-        state.phase = "flying";
+        if(previousPhase !== phase){
+          renderBetList();
+          renderStakers();
+        }
+      } else if(phase === "flying"){
+        state.phase = phase;
         const flightElapsedMs = elapsedMs - countdownDurationMs;
         const progress = Math.min(1, flightElapsedMs / flightDurationMs);
         state.multiplier = Number((1 + (signal.activeMultiplier - 1) * progress).toFixed(2));
@@ -1341,9 +1376,10 @@
             cashOutStaker(idx);
           }
         });
+        if(previousPhase !== phase) renderBetList();
         renderStakers();
       } else {
-        state.phase = "crashed";
+        state.phase = phase;
         state.multiplier = signal.activeMultiplier;
         multEl.className = "multiplier crashed";
         multEl.textContent = `${signal.activeMultiplier.toFixed(2)}x`;
@@ -1351,7 +1387,9 @@
         flightClock = flightDurationMs / 1000;
         drawUnpredictableStage(flightClock, true);
         state.stakers.forEach(staker => {
-          if(staker.status === "betting"){
+          const activeBet = state.bets.find(item => item.id === staker.betId);
+          if(staker.status === "betting" && activeBet?.status === "active" &&
+            activeBet.roundId === signal.roundId){
             staker.status = "lost";
             settleStakerBet(staker, "lost");
           }
